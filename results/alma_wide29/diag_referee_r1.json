@@ -1,0 +1,46 @@
+{
+ "tag": "alma_wide29",
+ "N_eff_median": 22.0,
+ "N_eff_by_wfrac": {
+  "0.2": 38.0,
+  "0.35": 22.0,
+  "0.5": 15.0
+ },
+ "neff_ge3": {
+  "n": 334,
+  "frac_z_ge3": 0.0,
+  "median_z": 0.27811593705211635
+ },
+ "neff_ge4": {
+  "n": 334,
+  "frac_z_ge3": 0.0,
+  "median_z": 0.27811593705211635
+ },
+ "neff_ge6": {
+  "n": 334,
+  "frac_z_ge3": 0.0,
+  "median_z": 0.27811593705211635
+ },
+ "all_calibrated_incl_gate_failures": {
+  "n": 576,
+  "frac_z_ge3": 0.0,
+  "max_z": 1.3655493084065857
+ },
+ "uncalibrated": {
+  "n": 0,
+  "frac_z_ge3": null,
+  "max_z": null
+ },
+ "n_pass_distinct": 334,
+ "pub_1.8e-4": {
+  "frac_full": 0.4161676646706587,
+  "frac_ge08": 0.5508982035928144,
+  "frac_zero": 0.0688622754491018
+ },
+ "pub_0.87e-4": {
+  "frac_full": 0.25449101796407186,
+  "frac_ge08": 0.2874251497005988,
+  "frac_zero": 0.25449101796407186
+ },
+ "formal_fdr_median_calibrated_p_ge2": 0.1333858065497988
+}

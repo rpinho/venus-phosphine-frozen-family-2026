@@ -1,0 +1,46 @@
+{
+ "tag": "jcmt",
+ "N_eff_median": 2.0,
+ "N_eff_by_wfrac": {
+  "0.2": 5.0,
+  "0.35": 2.0,
+  "0.5": 2.0
+ },
+ "neff_ge3": {
+  "n": 287,
+  "frac_z_ge3": 0.0,
+  "median_z": -0.5366515347755415
+ },
+ "neff_ge4": {
+  "n": 287,
+  "frac_z_ge3": 0.0,
+  "median_z": -0.5366515347755415
+ },
+ "neff_ge6": {
+  "n": 0,
+  "frac_z_ge3": null,
+  "median_z": null
+ },
+ "all_calibrated_incl_gate_failures": {
+  "n": 1008,
+  "frac_z_ge3": 0.0,
+  "max_z": 1.7600245495744093
+ },
+ "uncalibrated": {
+  "n": 144,
+  "frac_z_ge3": 0.013888888888888888,
+  "max_z": 3.920445144048457
+ },
+ "n_pass_distinct": 826,
+ "pub_1.8e-4": {
+  "frac_full": 0.0,
+  "frac_ge08": 0.0,
+  "frac_zero": 0.7723970944309927
+ },
+ "pub_0.87e-4": {
+  "frac_full": 0.0,
+  "frac_ge08": 0.0,
+  "frac_zero": 0.8317191283292978
+ },
+ "formal_fdr_median_calibrated_p_ge2": 0.037037037037037035
+}

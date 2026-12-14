@@ -6,6 +6,10 @@ infeasible and excluded (reported as such): with FWHM 8 km/s and W = 11.7 km/s (
 W fraction 0.2) the continuum fit had no channels and every null returned NaN. Found when the
 ALMA-narrow controls run crashed. Rule: keep a configuration only if 1.5 FWHM <= 0.6 W.
 Affects W x FWHM = 19.8 x 8 (JCMT), 11.7 x 8 (ALMA narrow), 13.3 x 8 (ALMA wide31).
+Scope note (2026-12-14, after referee round 1): the list above was written from the ALMA-narrow case
+and is incomplete. The same rule (together with "no null window fits") also removes other wide31
+configurations: 432 of 648 wide31 configurations are infeasible (W_max there is 23.9 km/s, not the
+value used for the 13.3 above). JCMT 144, ALMA narrow 72, wide29 72. The rule itself is unchanged.
 
 ## A2 — 2026-12-13, text correction only, before any PH3-window data were read
 FREEZE section 4 quoted "ALMA narrow about 52 km/s, W = 10/18/26". The frozen rule (PH3's segment,

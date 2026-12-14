@@ -1,7 +1,8 @@
 # LAUNCH_FACTS: Venus PH3 frozen-family reanalysis
 
 - Repository: https://github.com/rpinho/venus-phosphine-frozen-family-2026
-- Zenodo DOI: https://doi.org/10.5281/zenodo.25192117 (concept 10.5281/zenodo.25192116), HTTP 200 checked 2026-12-14
+- Zenodo DOI: v1.1 https://doi.org/10.5281/zenodo.25209426 (v1.0 10.5281/zenodo.25192117; concept 10.5281/zenodo.25192116),
+  HTTP 200 checked 2026-12-14. v1.1: prior-art credit for the ALMA null; JCMT limit stated as our method's.
 - Creator: Pinho, Ricardo (ORCID 0009-0006-2744-2599); CC-BY-4.0
 - AI disclosure: directed by Ricardo Pinho; analysis by AI agents (Claude); blind clean-room AI referee round 1 PASS
   (REFEREE_R1.md, response REFEREE_R1_RESPONSE.md). Not journal peer reviewed. egress-gate PASS on the bundle and pushes.

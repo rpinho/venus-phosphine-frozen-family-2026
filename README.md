@@ -1,5 +1,7 @@
 # Venus phosphine at 266.94 GHz: a frozen-pipeline-family reanalysis of the public JCMT 2017 and ALMA 2019 data
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25192117.svg)](https://doi.org/10.5281/zenodo.25192117)
+
 Is the PH3 J=1-0 absorption line reported in Venus (Greaves et al. 2020) in the public data, independent of how
 the spectra are processed? We fixed a family of 648-1296 processing choices before looking at the PH3 window,
 calibrated every choice on line-free windows and injected lines, and report the significance distribution.

@@ -12,12 +12,13 @@
 - ALMA power: published -1.8e-4 recovered in all positions for 76% of configs (our l:c scale only; the >33 m
   normalisation could make it ~-4e-5 here, below reach). Not a direct test of Greaves et al. 2021.
 - JCMT 2017 raw: 826 pass; median z -0.59; 0% at z >= 3; sigma_null 2.9e-4, about the published depth: with this
-  family the data cannot test it. SO2 image line undetected; 2017 blend bound < 4.8e-5 to 1.2e-4.
+  family our method cannot test it (Greaves et al. quote a ~3.6x smaller depth error from a different pipeline: a
+  limit of our method, not shown to be one of the data). SO2 image line undetected; 2017 blend bound < 4.8e-5 to 1.2e-4.
 - wide spw29: 334 pass, median 0.28, 0%. wide spw31: uninformative (432 infeasible, 84 distinct configs).
 - Formal least-squares errors: false >= 3 sigma in 3.7-13% of line-free windows (median over configs).
 - HDO positive control (ALMA): median z 7.6, 84% at z >= 3.
 - Pre-A5 ALMA PH3 window (A5 came after unblinding): 411 pass, median 0.64, 1.2%.
 
 ## Words to avoid
-Not "debunked", not "no phosphine on Venus". Say: no robust detection with this family; JCMT untestable at the
+Not "debunked", not "no phosphine on Venus". Say: no robust detection with this family; JCMT not testable by our method at the
 published depth; ALMA null applies to archive product cubes with all baselines.

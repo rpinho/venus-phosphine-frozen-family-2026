@@ -8,9 +8,17 @@ addressed below and in REFEREE_R1_RESPONSE.md). Not peer reviewed by a journal. 
 Is the phosphine J=1-0 absorption line reported at 266.9445 GHz in Venus (Greaves et al. 2020) present in the
 public data, independent of the processing choices? Earlier critiques (Snellen et al. 2020, Thompson 2021,
 Villanueva et al. 2021, Akins et al. 2021) showed that the result depends on processing, especially on high-order
-polynomial baselines. The prior-art review (prior_art/PRIOR_ART.md) found no published detection-significance
-distribution over a pipeline family fixed in advance and calibrated on line-free windows and injected lines, on
-both datasets. This work does that for a polynomial-plus-one-sinusoid family on the raw JCMT spectra and the ALMA
+polynomial baselines. Much of what follows was partly done before. The ALMA null on revised calibrations
+is already in Villanueva et al. 2021 (their own reductions of the JAO-revised data) and Akins et al. 2021 (QA3)
+(and a footnote in Snellen et al. 2020, whose main
+analysis used the original calibration), and, on the archive product cubes, in an independent sibling release
+published on 2026-12-13, a day before this one (rpinho/venus-phosphine-alma-qa3-2026, doi:10.5281/zenodo.25159245). That single-pipeline significances in these spectra are
+inflated by the baseline fit and the noise definition, producing false lines, is shown by Snellen et al. 2020 and
+Thompson 2021. What we did not find in the prior-art review (prior_art/PRIOR_ART.md: arXiv full texts and
+Crossref; not exhaustive) is a
+detection-significance distribution over a pipeline family fixed in advance and calibrated on line-free windows
+and injected lines, on both datasets, or, in the papers reviewed there, any mention of the JCMT image-sideband SO2 line (see SO2 blend test).
+This work does that for a polynomial-plus-one-sinusoid family on the raw JCMT spectra and the ALMA
 archive product cubes. It does not cover Fourier or multi-sinusoid baselines, the >33 m baseline cut, or
 radiative-transfer-shaped injections.
 
@@ -45,10 +53,13 @@ What the null result means differs between the two telescopes:
   plane; injections into the extracted spectrum do not test that transfer function. Snellen et al. 2020 also found
   nothing with all baselines. So the ALMA null applies to the archive product with all baselines; it is not a
   direct test of the >33 m result.
-- **JCMT.** With this family and this reduction the test has no power at the published depth. sigma_null is about
-  2.9e-4, about the published depth (-2.5e-4) and 3.6 times its quoted error (0.8e-4). A line injected at the
+- **JCMT.** With this family and this reduction the test has no power at the published depth. This is a limit of
+  our method, not shown to be a limit of the data. sigma_null is about 2.9e-4, about the published depth (-2.5e-4)
+  and 3.6 to 6.3 times the errors Greaves et al. quote for the same data (0.8e-4 on the depth; 0.46e-4 per 3.5 km/s
+  bin, not a like-for-like quantity). A line injected at the
   published depth is recovered at z > 3 in no configuration. The family has one sinusoid plus a polynomial; Greaves
-  et al. used multi-component Fourier ripple removal, which may reach lower noise. There is no JCMT positive
+  et al. 2020 used a three-stage high-order polynomial pipeline (and later a multi-component Fourier baseline,
+  arXiv 2012.05844), which may reach lower noise or may understate it. There is no JCMT positive
   control: no line, including the image-band SO2, is detected in our JCMT spectrum, so the frequency axis, Doppler
   sign and sideband handling are not validated on the sky. We did not compare our line-free noise with the
   archive's ORAC-DR reduced spectra. The median measured depth has the emission sign (+1.6e-4, about 0.6
@@ -162,8 +173,9 @@ Full text: FREEZE.md, AMENDMENTS.md (A1-A5), RUNS.md, FREEZE_PROVENANCE.md.
 
 ## What this does not show
 - It does not show there is no PH3 on Venus. It shows that the JCMT 2017 raw spectra and the ALMA 2019 archive
-  product cubes, processed by this frozen family, do not give a robust detection. For JCMT, the family cannot test
-  the published depth at all.
+  product cubes, processed by this frozen family, do not give a robust detection. For JCMT, our family cannot test
+  the published depth at all; Greaves et al. quote errors about 3.6 times smaller on the same data, from a
+  different pipeline; whether the data support that smaller error is not shown.
 - ALMA was not re-reduced from raw visibilities, and the >33 m baseline selection was not reproduced, so the ALMA
   null does not directly test the Greaves et al. 2021 result.
 - The upper limits are in l:c units of our normalisation; we did not convert them to ppb.

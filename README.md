@@ -12,7 +12,13 @@ z = 3, and lines at the published depths would have been seen *in our line-to-co
 2021 normalised to the continuum left after a >33 m baseline cut; if their line is compact, their depth is about
 4 times smaller in our scale and below what this test can see, so this is not a direct test of that result.
 JCMT 2017 (raw data): median z -0.59, none of 826 reach 3, but the calibrated noise (2.9e-4 of the continuum) is
-about the size of the published depth, so with this family these data cannot test it. z is the depth over a
+about the size of the published depth, so our method cannot test it. Greaves et al. quote a depth error about
+3.6 times smaller for the same data (0.8e-4), from a different pipeline; whether the data support that smaller error is not
+shown. The ALMA null itself was partly done before (Snellen et al. 2020
+on the original calibration; Villanueva et al. 2021 and Akins et al. 2021 on revised calibrations; the sibling
+release rpinho/venus-phosphine-alma-qa3-2026 on the same archive product cubes). What we did not find in earlier work
+(prior_art/PRIOR_ART.md, not exhaustive) is a pre-fixed, calibrated family on both datasets, or the JCMT
+image-sideband SO2 check. z is the depth over a
 noise level calibrated on line-free windows that overlap; it is a calibrated ratio with tens-of-percent
 uncertainty, not a Gaussian sigma. Details, caveats and the comparison with an independent analysis:
 [REPORT.md](REPORT.md).
@@ -20,7 +26,7 @@ uncertainty, not a Gaussian sigma. Details, caveats and the comparison with an i
 ![z distributions](figures/fig1_z_distributions.png)
 
 Unrefereed by a journal. The analysis was done by Claude (Anthropic) under Ricardo Pinho's direction and
-checked by a blind clean-room AI referee (REFEREE_R1.md; our response: REFEREE_R1_RESPONSE.md).
+checked by a blind clean-room AI referee (REFEREE_R1.md; our response: REFEREE_R1_RESPONSE.md; v1.1 wording check: REVIEW_WORDING_R1.md and REVIEW_WORDING_R2.md).
 
 ## Files
 - REPORT.md: results, method, checks, limits, comparison with rpinho/venus-phosphine-alma-qa3-2026.

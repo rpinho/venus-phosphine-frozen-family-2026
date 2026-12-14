@@ -5,7 +5,7 @@ The referee report is REFEREE_R1.md. Numbers below come from scripts/diag_refere
 
 | Item | Action |
 |---|---|
-| M1 freeze not verifiable | The working-repository commits are pushed to github.com/rpinho/open-science and linked from FREEZE_PROVENANCE.md. REPORT says the order is the authors' git record, not an external timestamp. |
+| M1 freeze not verifiable | The working repository is private, so every commit to the lane folder ships as a patch (provenance/commits/) with its original hash and time; FREEZE_PROVENANCE.md lists them. REPORT says the order is the authors' git record, not an external timestamp. |
 | M2 A5 after unblinding | Disclosed in REPORT (Method) and FREEZE_PROVENANCE, with pre-A5 numbers (411 passing, median 0.64, 1.2%, max 3.54) next to the post-A5 ones (409, 0.67, 1.2%, 3.54). |
 | M3 HDO in null windows | HDO-free result added: 278 configurations, median 0.69, 0.7% at z >= 3, max 3.54. The "band position" explanation is withdrawn as the only cause. |
 | M4 overlapping nulls | N_eff reported (JCMT 2, ALMA PH3 window 4, spw29 22, spw31 80); N_eff >= 6 subset for the ALMA PH3 window: 124 configurations, 0%. z described as a calibrated ratio with tens-of-percent uncertainty. Gate near-circularity stated. Gate failures pooled: 2.3% (max 4.47). Uncalibrated JCMT: max 3.92, 1.4%. |

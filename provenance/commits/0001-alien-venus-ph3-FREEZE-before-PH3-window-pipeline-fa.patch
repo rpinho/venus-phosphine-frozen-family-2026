@@ -1,0 +1,2177 @@
+From c7319e4e71ce6cf7a78ef8414d18d2e3bc2433b0 Mon Sep 17 00:00:00 2001
+From: rpinho <5203934+rpinho@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 10:28:20 -0500
+Subject: [PATCH 01/10] alien-venus-ph3: FREEZE before PH3 window, pipeline
+ family, controls driver, tests
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ alien_venus_ph3_1213/FREEZE.md                | 116 +++++
+ alien_venus_ph3_1213/RUNS.md                  |  12 +
+ alien_venus_ph3_1213/STATUS.md                |  21 +
+ .../catalog/lines_265_268_jpl.txt             | 114 +++++
+ alien_venus_ph3_1213/prior_art/PRIOR_ART.md   | 429 ++++++++++++++++++
+ alien_venus_ph3_1213/scripts/alma_beams.py    |  13 +
+ alien_venus_ph3_1213/scripts/alma_download.sh |  26 ++
+ .../scripts/alma_download_raw.sh              |  15 +
+ alien_venus_ph3_1213/scripts/alma_filelist.py |  14 +
+ alien_venus_ph3_1213/scripts/alma_headers.py  |  24 +
+ alien_venus_ph3_1213/scripts/alma_manifest.sh |  12 +
+ alien_venus_ph3_1213/scripts/alma_query.py    |  15 +
+ alien_venus_ph3_1213/scripts/analyze.py       | 109 +++++
+ .../scripts/casasiteconfig.py                 |   4 +
+ alien_venus_ph3_1213/scripts/get_catalog.py   |  18 +
+ alien_venus_ph3_1213/scripts/hds4.py          | 198 ++++++++
+ .../scripts/jcmt_artifacts.py                 |  13 +
+ alien_venus_ph3_1213/scripts/jcmt_download.py |  49 ++
+ alien_venus_ph3_1213/scripts/jcmt_query.py    |  16 +
+ alien_venus_ph3_1213/scripts/ph3pipe.py       | 129 ++++++
+ alien_venus_ph3_1213/scripts/prep_alma.py     |  67 +++
+ alien_venus_ph3_1213/scripts/prep_jcmt.py     |  56 +++
+ alien_venus_ph3_1213/scripts/read_jcmt.py     | 175 +++++++
+ alien_venus_ph3_1213/scripts/run_family.py    | 226 +++++++++
+ alien_venus_ph3_1213/tests/test_pipeline.py   |  93 ++++
+ 25 files changed, 1964 insertions(+)
+ create mode 100644 alien_venus_ph3_1213/FREEZE.md
+ create mode 100644 alien_venus_ph3_1213/RUNS.md
+ create mode 100644 alien_venus_ph3_1213/STATUS.md
+ create mode 100644 alien_venus_ph3_1213/catalog/lines_265_268_jpl.txt
+ create mode 100644 alien_venus_ph3_1213/prior_art/PRIOR_ART.md
+ create mode 100644 alien_venus_ph3_1213/scripts/alma_beams.py
+ create mode 100755 alien_venus_ph3_1213/scripts/alma_download.sh
+ create mode 100755 alien_venus_ph3_1213/scripts/alma_download_raw.sh
+ create mode 100644 alien_venus_ph3_1213/scripts/alma_filelist.py
+ create mode 100644 alien_venus_ph3_1213/scripts/alma_headers.py
+ create mode 100755 alien_venus_ph3_1213/scripts/alma_manifest.sh
+ create mode 100644 alien_venus_ph3_1213/scripts/alma_query.py
+ create mode 100644 alien_venus_ph3_1213/scripts/analyze.py
+ create mode 100644 alien_venus_ph3_1213/scripts/casasiteconfig.py
+ create mode 100644 alien_venus_ph3_1213/scripts/get_catalog.py
+ create mode 100644 alien_venus_ph3_1213/scripts/hds4.py
+ create mode 100644 alien_venus_ph3_1213/scripts/jcmt_artifacts.py
+ create mode 100644 alien_venus_ph3_1213/scripts/jcmt_download.py
+ create mode 100644 alien_venus_ph3_1213/scripts/jcmt_query.py
+ create mode 100644 alien_venus_ph3_1213/scripts/ph3pipe.py
+ create mode 100644 alien_venus_ph3_1213/scripts/prep_alma.py
+ create mode 100644 alien_venus_ph3_1213/scripts/prep_jcmt.py
+ create mode 100644 alien_venus_ph3_1213/scripts/read_jcmt.py
+ create mode 100644 alien_venus_ph3_1213/scripts/run_family.py
+ create mode 100644 alien_venus_ph3_1213/tests/test_pipeline.py
+
+diff --git a/alien_venus_ph3_1213/FREEZE.md b/alien_venus_ph3_1213/FREEZE.md
+new file mode 100644
+index 0000000000..68a233357a
+--- /dev/null
++++ b/alien_venus_ph3_1213/FREEZE.md
+@@ -0,0 +1,116 @@
++# FREEZE — Venus PH3 1-0 reanalysis (alien-venus-ph3, 2026-12-13)
++
++Status: FROZEN at the git commit that first contains this sentence. Written before anyone in this lane
++looked at data values within 266.90-266.99 GHz. Data subagents were told not to print, plot or fit
++values in that window. Any later change is an amendment (AMENDMENTS.md), dated, with its reason.
++
++## 1. Hypothesis
++H1: the public data contain an absorption line at the PH3 J=1-0 rest frequency in Venus's frame,
++detected robustly across reasonable processing choices.
++H0: the apparent feature is no deeper than what the same processing produces in line-free windows.
++
++Two datasets, analysed separately (never combined into one significance):
++- JCMT: June 2017 Venus ACSIS spectra (Greaves et al. 2020), CADC archive.
++- ALMA: 2018.A.00023.S, March 2019, the archive version after ALMA's Nov 2020 recalibration.
++
++## 2. Line catalog (fixed)
++- PH3 1-0: 266944.5136 MHz (CDMS 034501). Template centre v = 0 km/s in the Venus frame.
++- SO2 30(9,21)-31(8,24): 266943.3234 MHz (JPL 64002, E_low 426.1 cm^-1 = 613 K): +1.337 km/s from PH3.
++- SO2 13(3,11)-13(2,12): 267537.4499 MHz (JPL 64002, E_low 64.6 cm^-1): SO2 reference line if in band.
++- HDO 2(2,0)-3(1,3): 266161.07 MHz: reference line if in band.
++- Masked lines: every catalogued line (catalog/lines_265_268_jpl.txt) with abundance-scaled JPL
++  intensity log10(I x isotopic abundance) > -5 (33SO2 0.0075, 34SO2 0.042, SO18O 0.004; JPL
++  isotopologue intensities are per molecule). No null test position within max(3 FWHM, 10) km/s of one.
++  The weak 33SO2 group near -21/-25 km/s falls below the threshold and is not masked.
++- JCMT only (RxA3m is double-sideband, LO 262.944662 GHz): image-band lines fold onto the signal axis.
++  From the per-spectrum Horizons range-rate (data/jcmt/doppler.tsv, computed from metadata only) they
++  land at: SO2 9(3,7)-9(2,8) 258942.199 MHz -> -30.1 km/s (+-0.6) from PH3 (added to the JCMT masked
++  list); SO18O 259001.93 -> +37.0 and 34SO2 259022.53 -> +60.1 are below the intensity threshold.
++  (Greaves' JCMT fit window, about +-50 km/s, contains the image SO2 line; not a direct blend.)
++Frames: JCMT raw spectra are topocentric with no Doppler tracking; each 59 s spectrum is shifted with
++the JPL Horizons range-rate at its own time (+13.5 to +14.1 km/s). ALMA cubes are already in the
++Venus frame (SPECSYS = SOURCE).
++
++## 3. Statistic
++Model in a fit window of half-width W (km/s) centred on the test position:
++  y(v) = P_p(v) * [1 + a * G(v; 0, FWHM) + s * G(v; 1.337, FWHM_SO2)] , solved as linear least squares on
++  the continuum-normalised spectrum y/P - 1 iterated twice (P_p = Legendre polynomial of order p).
++a = line-to-continuum depth (negative = absorption). JCMT is binned x8 (0.27 km/s); ALMA native
++channels (0.55 km/s narrow, 1.1 km/s wide). Correlated channels are handled by the empirical sigma.
++z = a / sigma_null, with sigma_null = 1.4826 * MAD of a over the line-free null windows run through
++the identical configuration (same p, W, mode, FWHM, ripple, SO2 setting). One-sided: absorption z < 0.
++We report z_abs = -z (positive = absorption) and the empirical p-value = fraction of null windows with
++a <= a_obs (floor 1/(N_null+1)).
++
++## 4. Frozen pipeline family (every combination is run and reported)
++- polynomial order p in {1, 2, 3, 4, 5, 6, 8, 10, 12}
++- fit half-width W in {0.2, 0.35, 0.5} x W_max, W_max = largest half-width around PH3 that fits inside
++  PH3's own contiguous spectral segment minus a 5% guard, capped at 300 km/s (JCMT about 99 km/s, so
++  W = 20/35/50; ALMA narrow about 52 km/s, W = 10/18/26). Larger W cannot be null-calibrated in these
++  bandwidths (Greaves' ALMA +-40 km/s window spans most of the 117 MHz window), so it is not in the family.
++- baseline mode: joint (template fitted with polynomial) | masked (polynomial fitted with
++  |v| < 1.5 FWHM excluded, then template fitted to residual)
++- template FWHM in {2, 4, 8} km/s (Gaussian)
++- ripple: off | on (one sinusoid, period = top Lomb-Scargle peak of the residual over 20-500 km/s,
++  with |v| < 10 km/s masked, fitted jointly)
++- SO2 term: off | on (FWHM_SO2 = FWHM; s free)
++- JCMT only, coadd order: baseline-then-coadd (per observation, weights exposure/Tsys^2) |
++  coadd-then-baseline
++That is 1296 configurations for JCMT and 648 for each ALMA spectrum.
++
++### Preprocessing (frozen)
++JCMT (scripts/prep_jcmt.py): the 10 normal observations of 9-16 June 2017 (14 spectra each; the 8
++aborted ones with 1-5 spectra are dropped), each spectrum Doppler-shifted to the Venus frame and
++linearly interpolated to a common grid, averaged within each observation, 5% trimmed from each band
++edge, then binned x8. April/May 2017 data from the same project are not used.
++ALMA (scripts/prep_alma.py): archive product cubes (pipeline-calibrated after the Nov 2020 fix,
++first-order continuum-subtracted), summed over the geometric Venus disk (Horizons diameter 15.15
++arcsec, centred on the phase centre), each channel divided by its own beam area, plus the continuum
++image summed over the same disk (2696 Jy) restored, so l:c is relative to the product continuum. A
++"continuum > 50% of peak" mask selects nearly the same pixels (7059 vs 7033), so it is not a family axis.
++Datasets: JCMT (primary); ALMA-narrow = PH3 spw25/45/65 + HDO spw27/47/67 (same setup, nulls come
++from both; primary); ALMA-wide29 and ALMA-wide31 (1.1 km/s channels, about 2 GHz, secondary checks).
++
++## 5. Controls (run before the PH3 window is read)
++Null windows: test positions every 2 km/s inside each contiguous segment (fit window fully inside it),
++more than max(3 FWHM, 10 km/s) from PH3 and from every masked line; the channels with |v_PH3| < 10 km/s
++are removed from every null window, and a window must keep >= 80% of its channels; other lines inside
++a null window are left in, as SO2 and 33SO2 are inside the PH3 window. Null windows overlap, so the
++effective independent count is smaller than N_null and is reported (segment length / 2W); N_null reported per configuration (needed >= 20, else that
++configuration is reported as "uncalibrated" and excluded from the verdict count).
++C1 false-detection rate: in null windows, fraction with |z_formal| > 3 using the FORMAL least-squares
++  error (the naive analysis) and fraction with z_abs > 3 using sigma_null. Reported per p.
++C2 injection-recovery: inject Gaussian absorption at null positions with depth d = k x sigma_null,
++  k in {1, 2, 3, 4, 5, 7, 10}, and also at the published depths (prior_art/PRIOR_ART.md): JCMT l:c -2.5e-4 (Greaves 2020) and
++  -2.1e-4 (Greaves 2021 converged); ALMA -0.87e-4 (Greaves 2020) and -1.8e-4 (Greaves 2021 recalibrated). Report recovered depth bias (a_rec / d) and completeness
++  (fraction z_abs > 3). Order-p suppression of real lines is the expected failure mode.
++C3 emission test: the same pipeline on the sign-flipped spectrum at PH3 should give no detection.
++Pass rule for a configuration to enter the verdict: C2 completeness at k = 5 >= 80% and C1
++  (sigma_null) rate <= 2%. Failing configurations are listed, not hidden.
++
++## 6. Verdict rule (per dataset, over configurations that pass controls)
++- ROBUST DETECTION: z_abs >= 3 in >= 90% of configurations and median z_abs >= 4.
++- PROCESSING-DEPENDENT: z_abs >= 3 in 10-90% of configurations.
++- NOT DETECTED: z_abs >= 3 in < 10% of configurations; then quote the 95th-percentile upper limit on
++  depth from injection (depth recovered at z_abs > 3 in 95% of trials, median over configs) and convert
++  to ppb only by scaling the published depth-to-abundance relation (no new radiative transfer).
++Report the full z_abs distribution (histogram, median, 5-95%), split by p and by SO2 on/off.
++
++## 7. SO2 blend test
++(a) SO2-on vs SO2-off: change in PH3 z distribution.
++(b) Reference SO2 line in the same spectrum: JCMT image-band SO2 9(3,7)-9(2,8) (at -30.1 km/s);
++ALMA-wide29 SO2 13(3,11)-13(2,12) at 267537.45 MHz. Measure its depth with the same family (template
++centred on it, median over passing configs) and predict the 30(9,21)-31(8,24) depth for LTE
++T_ex in {200, 250, 300} K from the JPL 300 K intensities (the partition function cancels between two
++SO2 lines; Boltzmann and stimulated-emission factors applied). Report the predicted SO2 contribution
++at PH3 and whether SO2 alone could explain the observed depth. Single-temperature LTE is crude
++(the 613 K line forms higher); stated as such.
++
++## 8. Compute and limits
++Machine memory cap: every process < 0.5 GB (orchestrator, 12-13). Raw ALMA ASDMs (98 GB) are
++downloading but cannot be calibrated or imaged under that cap, so no ALMA re-reduction is in scope.
++
++## 9. What would change the verdict (disclosed in advance)
++The ALMA product cube includes all baselines; long baselines resolve out the Venus continuum and
++Greaves 2021 used a restricted baseline set. If only product cubes can be processed, ALMA results
++are labelled "pipeline-product" and are not a full re-reduction.
+diff --git a/alien_venus_ph3_1213/RUNS.md b/alien_venus_ph3_1213/RUNS.md
+new file mode 100644
+index 0000000000..e219a50b85
+--- /dev/null
++++ b/alien_venus_ph3_1213/RUNS.md
+@@ -0,0 +1,12 @@
++# Frozen run commands (part of FREEZE)
++```
++.venv/bin/python -I scripts/prep_jcmt.py
++.venv/bin/python -I scripts/prep_alma.py
++# controls (never read the PH3 window)
++.venv/bin/python -I scripts/run_family.py data/jcmt/jcmt_venus.npz jcmt controls --rebin 8 --extra-lines -30.1 --pub -2.5e-4 -2.1e-4
++.venv/bin/python -I scripts/run_family.py data/alma/alma_narrow_disk.npz alma_narrow controls --pub -0.87e-4 -1.8e-4
++.venv/bin/python -I scripts/run_family.py data/alma/alma_wide29_disk.npz alma_wide29 controls --pub -0.87e-4 -1.8e-4
++.venv/bin/python -I scripts/run_family.py data/alma/alma_wide31_disk.npz alma_wide31 controls --pub -0.87e-4 -1.8e-4
++.venv/bin/python -I scripts/analyze.py <tag>
++# target (only after controls are reviewed): same commands with 'target' instead of 'controls'
++```
+diff --git a/alien_venus_ph3_1213/STATUS.md b/alien_venus_ph3_1213/STATUS.md
+new file mode 100644
+index 0000000000..b9a7f27fe3
+--- /dev/null
++++ b/alien_venus_ph3_1213/STATUS.md
+@@ -0,0 +1,21 @@
++# alien-venus-ph3 (lane started 2026-12-13)
++
++Question: is the PH3 J=1-0 line at 266.9445 GHz in Venus real in the public JCMT 2017 and ALMA 2018.A.00023.S data, independent of processing choices?
++
++## State
++- [x] Read SWARM_1213_BRIEF.md and SWARM_IT_RULES.md. Claims audit (alien_claims_audit_1213) did not cover Venus PH3.
++- [ ] Prior art (subagent)
++- [ ] Data location + download, JCMT and ALMA (subagents; told NOT to view the PH3 window)
++- [ ] FREEZE.md (pipeline family, controls, thresholds) before any look at 266.94 GHz
++- [ ] Controls: injection grid, line-free null windows
++- [ ] PH3 window across the frozen family; SO2 blend test
++- [ ] Clean-room referee (<=3 rounds), then science-publish
++
++## Log
++- 12-13: lane folder, venv (.venv, astropy 8.0.3).
++- 12-13: catalog/ from JPL+CDMS: PH3 1-0 = 266944.5136 MHz (CDMS); SO2 30(9,21)-31(8,24) = 266943.3234 MHz, +1.337 km/s.
++- 12-13: FREEZE.md drafted (1296-config family, null windows every 10 km/s, injection k=1..10 sigma_null, verdict rule).
++- 12-13: scripts/ph3pipe.py + scripts/run_family.py (controls mode never reads PH3; target mode refuses without CONTROLS_DONE). tests/test_pipeline.py PASS (synthetic recovery within 25% for p>=2, gate works).
++- Subagents running: prior art, JCMT download+reader, ALMA download+CASA check.
++- 12-13: orchestrator memory cap: every process < ~0.5 GB. Relayed to data subagents (no CASA, header-only cube reads); run_family default 2 workers.
++- 12-13: prior art done (prior_art/PRIOR_ART.md). Gap confirmed: no frozen-family significance distribution with injection + line-free FDR on both datasets; Thompson 2021 = JCMT only, 2 pipelines, no injections. SO2 contaminant is 30(9,21)-31(8,24), +1.335 km/s, E_low 613 K.
+diff --git a/alien_venus_ph3_1213/catalog/lines_265_268_jpl.txt b/alien_venus_ph3_1213/catalog/lines_265_268_jpl.txt
+new file mode 100644
+index 0000000000..53a8b2b75b
+--- /dev/null
++++ b/alien_venus_ph3_1213/catalog/lines_265_268_jpl.txt
+@@ -0,0 +1,114 @@
++c066002.cat   265032.4746  0.0154 -5.0135 3 1083.0664111  66002 30355 848      54 945       
++c066002.cat   265163.9384  0.0505 -5.4148 3  774.0760 95  66002 30347 642      48 345       
++c064002.cat   265212.0683  0.0131 -6.0284 3 1580.4719123  64002 303611547      621448       
++c046005.cat   265235.2577   .0656 -6.8812 3    4.4922  7  46005 303 3 2 2       3 0 3       
++c066004.cat   265303.2685  0.0534 -3.4516 3  426.0402 73  66004 30336 432      36 333       
++c066002.cat   265429.6462  0.6669 -6.7857 3 1487.4415133  66002 30366 660      67 563       
++c066004.cat   265461.0425  0.1654 -5.1390 3  318.2183 63  66004 30331 428      32 131       
++c064002.cat   265461.4709  0.0069 -4.7870 3  297.4175 59  64002 30329 426      30 129       
++c064002.cat   265481.9680  0.0063 -3.0942 3  404.4561 69  64002 30334 430      34 331       
++c066002.cat   265488.6856  0.0080 -2.9316 3  243.1617 53  66002 30326 422      26 323       
++c046005.cat   265517.5689   .0608 -6.5236 3    7.4803  9  46005 303 4 2 3       4 0 4       
++c066002.cat   265554.0537  0.0029 -3.2955 3   15.5404 15  66002 303 7 2 6       6 1 5       
++c066002.cat   265567.0112  1.1997 -8.5718 3 2862.7512167  66002 303832064      841965       
++c064002.cat   265608.3263  0.0044 -4.4577 3  777.2364 95  64002 30347 642      46 739       
++c065001.cat   265997.6974  0.0352 -4.2992 3  359.7015 66  65001 31432 42833    31 52732     
++c065001.cat   265997.8719  0.0351 -4.3128 3  359.7015 64  65001 31432 42832    31 52731     
++c065001.cat   266001.5196  0.0351 -4.2855 3  359.7016 68  65001 31432 42834    31 52733     
++c065001.cat   266001.6923  0.0352 -4.3263 3  359.7016 62  65001 31432 42831    31 52730     
++c064005.cat   266030.5693  0.0106 -4.0601 3  836.9967 61  64005 30330 426      30 327       
++c030008.cat   266035.3197  0.0248-18.0382 2  365.5369 28  30008 23414 11514    12 11213     
++c046005.cat   266057.9345   .0556 -6.2533 3   11.2078 11  46005 303 5 2 4       5 0 5       
++c019002.cat   266161.0700   .0250 -3.1104 3  100.3909  5 -19002 303 2 2 0       3 1 3       
++c064005.cat   266268.9722  1.3056 -8.3366 3 2732.1666147  64005 303731757      741658       
++c030008.cat   266282.5216  0.0249-18.2653 2  365.5287 28  30008 23414 11514    12-11213     
++c064005.cat   266375.8957  0.0063 -5.9381 3  672.2447 43  64005 30321 319      22 022       
++c065001.cat   266387.1260  0.0259 -5.3176 3  194.6179 48  65001 31423 42024    24 12325     
++c065001.cat   266387.3843  0.0258 -5.3359 3  194.6179 46  65001 31423 42023    24 12324     
++c065001.cat   266391.2399  0.0261 -5.2993 3  194.6178 50  65001 31423 42025    24 12326     
++c065001.cat   266391.4950  0.0262 -5.3539 3  194.6178 44  65001 31423 42022    24 12323     
++c066002.cat   266414.2101  0.0278 -5.2184 3  656.8991 87  66002 30343 638      44 341       
++c065001.cat   266444.9275  0.1226 -5.5625 3  483.9802 76  65001 31437 53338    38 23639     
++c065001.cat   266445.1008  0.1225 -5.5739 3  483.9802 74  65001 31437 53337    38 23638     
++c065001.cat   266449.3101  0.1226 -5.5510 3  483.9801 78  65001 31437 53339    38 23640     
++c065001.cat   266449.4831  0.1227 -5.5854 3  483.9801 72  65001 31437 53336    38 23637     
++c066002.cat   266469.7988  0.0074 -4.9525 3  182.0628 47  66002 30323 321      24 024       
++c066004.cat   266516.4158  0.1647 -5.2491 3  187.2730 49  66004 30324 322      25 025       
++c018003.cat   266574.0983  1.8473-14.1089 3 5739.2279129  18003140421 417 0    20 714 0     
++c066004.cat   266645.8924  0.0280 -4.0311 3  199.4498 41  66004 30320 714      21 615       
++c066004.cat   266652.1837  0.0280 -4.0311 3  199.4496 41  66004 30320 713      21 616       
++c065001.cat   266714.4674  0.0132 -4.3689 3  194.3851 36  65001 31419 71318    20 61419     
++c065001.cat   266714.4837  0.0132 -4.3035 3  194.3851 42  65001 31419 71321    20 61422     
++c065001.cat   266714.7276  0.0132 -4.3471 3  194.3850 38  65001 31419 71319    20 61420     
++c065001.cat   266714.7440  0.0132 -4.3253 3  194.3850 40  65001 31419 71320    20 61421     
++c065001.cat   266814.2984  0.0399 -6.4251 3  309.7641 62  65001 31430 32731    30 22832     
++c065001.cat   266814.5263  0.0400 -6.4247 3  309.7641 60  65001 31430 32730    30 22829     
++c065001.cat   266815.4746  0.0372 -6.3000 3  309.7641 62  65001 31430 32731    30 22830     
++c064005.cat   266815.5332  0.0076 -4.0930 3  828.0967 61  64005 30330 327      30 228       
++c065001.cat   266815.5354  0.0373 -3.6267 3  309.7641 62  65001 31430 32731    30 22831     
++c065001.cat   266815.7637  0.0372 -3.6410 3  309.7641 60  65001 31430 32730    30 22830     
++c065001.cat   266815.8244  0.0373 -6.3000 3  309.7641 60  65001 31430 32730    30 22831     
++c065001.cat   266820.1663  0.0372 -3.6119 3  309.7641 64  65001 31430 32732    30 22832     
++c065001.cat   266820.3940  0.0373 -3.6548 3  309.7641 58  65001 31430 32729    30 22829     
++c065001.cat   266821.4033  0.0401 -6.4251 3  309.7641 64  65001 31430 32732    30 22831     
++c065001.cat   266821.6313  0.0400 -6.4246 3  309.7641 58  65001 31430 32729    30 22830     
++c064002.cat   266943.3234  0.0026 -3.9609 3  426.1327 61  64002 30330 921      31 824       
++c034003.cat   266944.6620  0.0100 -3.4193 3    0.0000  6 -34003 202 1 0         0 0         
++c065001.cat   266962.8590  0.0977 -5.4936 3  437.0046 72  65001 31435 53136    36 23437     
++c065001.cat   266963.0151  0.0977 -5.5057 3  437.0046 70  65001 31435 53135    36 23436     
++c065001.cat   266966.5903  0.0978 -5.4815 3  437.0045 74  65001 31435 53137    36 23438     
++c065001.cat   266966.7463  0.0978 -5.5178 3  437.0045 68  65001 31435 53134    36 23435     
++c046005.cat   266977.1253   .0503 -6.0369 3   15.6697 13  46005 303 6 2 5       6 0 6       
++c066004.cat   266977.8381  0.0334 -3.2600 3  264.7116 57  66004 30328 424      28 325       
++c066004.cat   266993.9031  0.0204 -3.3392 3   98.2355 37  66004 30318 117      17 216       
++c064005.cat   267006.7705  0.0032 -4.7933 3  648.2335 31  64005 30315 610      16 511       
++c066004.cat   267039.4834  0.0201 -3.2771 3   78.5927 31  66004 30315 313      15 214       
++c064005.cat   267091.9154  0.0082 -5.0632 3  966.6404 63  64005 30331 923      32 824       
++c066002.cat   267094.1435  0.0149 -4.8516 3  391.6253 67  66002 30333 529      34 232       
++c064002.cat   267192.8629  0.0218 -5.9501 3 1346.4295127  64002 30363 658      62 755       
++c066004.cat   267211.5911  2.2228 -6.2921 3 1110.8473117  66004 30358 752      59 455       
++c066004.cat   267322.2937  0.0209 -3.0614 3   70.6937 33  66004 30316 016      15 115       
++c064002.cat   267334.7619  0.0133 -6.0259 3 1621.0438135  64002 303671058      661155       
++c064002.cat   267356.2870  0.0291 -6.5190 3 1836.6923133  64002 303661650      671553       
++c064002.cat   267428.3220  0.0051 -4.5816 3  757.9219 95  64002 30347 543      46 640       
++c060001.cat   267530.2390   .0300 -2.4873 2   93.7105 45 -60001 10122          21           
++c064002.cat   267537.4499  0.0027 -2.9750 3   64.6273 27  64002 30313 311      13 212       
++c066004.cat   267593.6507  0.1079 -5.2700 3  481.9630 77  66004 30338 534      39 237       
++c064002.cat   267719.8357  0.0067 -2.9455 3  280.1230 57  64002 30328 424      28 325       
++c066004.cat   267832.6994  2.1195 -6.3560 3 1146.7381119  66004 30359 753      60 456       
++c065001.cat   267852.2763  0.0921 -5.7163 3  262.9759 58  65001 31428 22629    29 12930     
++c065001.cat   267852.8819  0.0919 -5.7313 3  262.9759 56  65001 31428 22628    29 12929     
++c065001.cat   267864.0927  0.0913 -5.7013 3  262.9756 60  65001 31428 22630    29 12931     
++c065001.cat   267864.6984  0.0915 -5.7463 3  262.9756 54  65001 31428 22627    29 12928     
++c066002.cat   267871.0597  0.0032 -2.9604 3   82.5134 31  66002 30315 313      15 214       
++c066002.cat   267883.8453  0.7532 -7.9259 3 2542.4209157  66002 303781959      791862       
++c066004.cat   267979.8823  0.0229 -3.0747 3   61.7549 31  66004 30315 115      14 014       
++c065001.cat   268005.3413  0.0466 -5.5282 3  182.4460 48  65001 31423 32124    24 02425     
++c065001.cat   268005.9242  0.0463 -5.5464 3  182.4460 46  65001 31423 32123    24 02424     
++c065001.cat   268014.8232  0.0463 -5.5101 3  182.4457 50  65001 31423 32125    24 02426     
++c065001.cat   268015.4060  0.0466 -5.5646 3  182.4457 44  65001 31423 32122    24 02423     
++c066004.cat   268096.3964  0.0382 -5.0366 3  199.2688 49  66004 30324 421      25 124       
++c065001.cat   268167.4960  0.3381 -5.8964 3  715.6264 92  65001 31445 64046    46 34347     
++c065001.cat   268167.5961  0.3381 -5.9058 3  715.6264 90  65001 31445 64045    46 34346     
++c064002.cat   268168.3335  0.0024 -3.9262 3   62.4379 19  64002 303 9 5 5      10 4 6       
++c064005.cat   268169.7940  0.0019 -4.0934 3  566.6793 23  64005 30311 3 9      11 210       
++c065001.cat   268170.5380  0.3383 -5.8869 3  715.6264 94  65001 31445 64047    46 34348     
++c065001.cat   268170.6380  0.3383 -5.9153 3  715.6264 88  65001 31445 64044    46 34345     
++c066004.cat   268223.1928  0.0219 -6.3784 3   69.6457 31  66004 30315 214      14 213       
++c046005.cat   268240.3559   .0308 -3.0422 3   58.2029 25  46005 30312 211      11 210       
++c066004.cat   268319.0433  0.0875 -5.2356 3  458.8409 75  66004 30337 533      38 236       
++c046005.cat   268413.2239   .0455 -5.8579 3   20.8606 15  46005 303 7 2 6       7 0 7       
++c065001.cat   268446.6198  0.0119 -3.9992 3   15.5763 12  65001 314 7 2 6 6     6 1 5 5     
++c065001.cat   268448.0295  0.0164 -5.4013 3   15.5762 16  65001 314 7 2 6 8     6 1 5 8     
++c065001.cat   268448.0733  0.0103 -3.8060 3   15.5762 18  65001 314 7 2 6 9     6 1 5 8     
++c065001.cat   268452.7621  0.0101 -3.9345 3   15.5761 14  65001 314 7 2 6 7     6 1 5 6     
++c065001.cat   268452.8054  0.0165 -5.4018 3   15.5761 12  65001 314 7 2 6 6     6 1 5 6     
++c065001.cat   268454.2147  0.0117 -3.8698 3   15.5760 16  65001 314 7 2 6 8     6 1 5 7     
++c065001.cat   268454.2239  0.0109 -5.2789 3   15.5760 14  65001 314 7 2 6 7     6 1 5 7     
++c064005.cat   268486.7520  0.1319 -7.1906 3 2185.4939137  64005 303681058      671157       
++c066004.cat   268552.9175  2.0970 -6.2263 3 1075.4922115  66004 30357 751      58 454       
++c064005.cat   268572.7603  0.4853 -8.3632 3 2780.3359159  64005 303791268      781365       
++c066004.cat   268618.3706  0.0165 -4.2516 3   59.8730 19  66004 303 9 5 5      10 4 6       
++c066004.cat   268630.6632  0.0165 -4.2516 3   59.8726 19  66004 303 9 5 4      10 4 7       
++c066004.cat   268639.3475  0.1318 -5.3044 3  505.6293 79  66004 30339 535      40 238       
++c046005.cat   268659.3878   .2575 -4.6413 3  154.5027 39  46005 30319 316      19 217       
+diff --git a/alien_venus_ph3_1213/prior_art/PRIOR_ART.md b/alien_venus_ph3_1213/prior_art/PRIOR_ART.md
+new file mode 100644
+index 0000000000..d1902896f5
+--- /dev/null
++++ b/alien_venus_ph3_1213/prior_art/PRIOR_ART.md
+@@ -0,0 +1,429 @@
++# Prior art: Venus PH3 J=1-0 (266.9445 GHz), JCMT 2017 and ALMA 2019
++
++Compiled 2026-12-13 for the alien_venus_ph3_1213 lane. Sources were read from arXiv full texts, extracted to text locally. DOIs were checked against Crossref. Catalogue frequencies were pulled from the CDMS and JPL `.cat` files. Paraphrase is the default here, and any direct quote is under 15 words. **[UNVERIFIED]** marks anything I could not check against a primary text.
++
++---
++
++## 0. Rest frequencies and contaminants (the starting point for any pipeline)
++
++The table below comes from the CDMS classic and JPL catalogue files, downloaded 2026-12-13. Velocities are in the PH3 1-0 rest frame, with v = c(f_PH3 - f)/f_PH3. A positive v means the line sits at lower frequency (red side).
++
++| Species / transition | Catalogue | Rest freq (MHz) | unc. (MHz) | E_lower (K) | log10 I(300 K) | v offset (km/s) |
++|---|---|---|---|---|---|---|
++| **PH3 J=1-0** | CDMS 034501 | **266944.5136** | 0.0002 | 0 | -3.425 | 0 (reference) |
++| PH3 J=1-0 (older value) | JPL 034003 | 266944.6620 | 0.0100 | 0 | -3.419 | -0.167 |
++| **SO2 30(9,21)-31(8,24)**, v=0 | CDMS 064502 | **266943.3246** | 0.0012 | 613.1 | -3.995 | **+1.335** |
++| same | JPL 064002 | 266943.3234 | 0.0026 | 613.1 | -3.961 | +1.337 |
++| 33SO2 35(5,31)-36(2,34) (4 hfs comps) | CDMS 065501 | 266962.76-266966.62 | ~0.104 | 628.8 | ~-5.5 | -20.5 to -24.8 |
++| SO18O 28(4,24)-28(3,25) | CDMS 066502 / JPL 066004 | 266977.771 | 0.015 | 380.9 | -3.260* | -37.35 |
++| (l-HC4N, not plausible on Venus) | CDMS 063501 | ~266986.3-266986.9 | 2.45 | ~366 | -1.7 | -47 |
++
++- **The SO2 contaminant is 1.189 MHz (1.335 km/s) below PH3 in frequency, not 0.1 MHz or 0.1 km/s.** The quantum numbers are **30(9,21)-31(8,24)**, not 30(9,21)-30(8,22). Greaves et al. 2022 prints the transition as "3(18,24)" in places, which is a typo. Every paper in the debate quotes "+1.3 km/s".
++- Greaves 2020 tuned the telescopes to the old JPL frequency, 266.944662 GHz, then re-referenced the analysis to 266.9445 GHz. That leaves the central channel offset by about 0.18 km/s; my catalogue difference gives 0.167 km/s.
++- Greaves 2020 SI Table 1 (from CDMS) and Villanueva 2021 both give PH3 266.944513/266.944514 GHz and SO2 266.943325/266.943329 GHz.
++- The SO2 reference line used to bound the contaminant is SO2 13(3,11)-13(2,12) at **267.537458 GHz** (Villanueva 2021). It falls in the ALMA wideband window and the JCMT-Venus 'Ū'ū band. The Akins 2021 abstract misprints it as "257.54 GHz". HDO 2(2,0)-3(1,3) is at 266.161070 GHz, in the same ALMA dataset.
++- No other Venus-plausible species has a catalogued line within ±50 km/s. I checked HDO, H2O, H2O2, OCS (and isotopologues), SO, 34SO, HCl, H37Cl, H2SO4 (JPL 098001), SO2 v2=1, 34SO2 and O3; only the rows in the table above fall inside the window. The 33SO2 and SO18O lines do fall inside a ±40-50 km/s baseline-fit window, so a pipeline should know where they are.
++- \*Isotopologue intensities: **[UNVERIFIED]** whether these CDMS/JPL entries are scaled for isotopic abundance. If they are not, applying 18O/16O ≈ 2e-3 ×2 and Boltzmann-scaling to about 200 K puts SO18O at roughly 3% of the SO2 30(9,21) contaminant line, so it is negligible. That estimate is my calculation, not a published one.
++- Greaves 2020 SI also lists exotic coincidences within 2.5 MHz (e.g. HC3N v7=4 at +1.3 km/s, SiS at +3.1 km/s, glycine, CH3COOH). All are implausible for Venus.
++- Telluric lines: Greaves 2020 places the nearest telluric feature in the ALMA high-resolution spw at 267.3 GHz. The Venus-Earth velocity was +13.5 to +14.1 km/s at JCMT and +11.6 to +12.0 km/s at ALMA.
++
++Useful numbers at 266.9445 GHz:
++- 1 MHz = 1.123 km/s.
++- The JCMT "16 MHz ripple" has a period of 17.97 km/s.
++- JCMT 2017 channel: 30.5 kHz = 0.0343 km/s.
++- ALMA narrowband channel: 61.0 kHz = 0.0685 km/s.
++- ALMA wideband channel: 976.6 kHz = 1.097 km/s.
++
++---
++
++## 1. Greaves et al. 2020/2021: the discovery paper
++
++**Greaves, J.S., Richards, A.M.S., Bains, W., et al. "Phosphine gas in the cloud decks of Venus." Nature Astronomy 5, 655-664 (2021; online 2020-09-14).** DOI [10.1038/s41550-020-1174-4](https://doi.org/10.1038/s41550-020-1174-4); arXiv [2009.06593](https://arxiv.org/abs/2009.06593). On 2020-11-20 the journal added an editor's note telling readers not to rely on the ALMA numbers.
++
++### JCMT data
++- **Project S16BP007** (service programme, semester 2016B), held at CADC/JCMT archive. Receiver **RxA3**, backend **ACSIS**.
++- Usable observations, all in the morning (UT 15:30-20:40), June 2017: 9th (#49), 11th (#96, 97), 12th (#97, 100), 14th (#76, 78) and 16th (#49, 52, 55, 59).
++- That is 10 observations × 14 samples of about 2 min each, giving **140 spectra**. Observation #79 on 10 June was rejected as too noisy, and the short lost-lock observations were also rejected.
++- Correlator setup: **8192 channels over 250 MHz**, i.e. 0.03427 km/s per channel.
++- Beam-switched with a 60" chop. Beam about 19"; Venus was 22" across at phase 0.55.
++- Tsys 460 ± 50 K. τ225 = 0.09-0.17. Airmass 1.01-1.90. Mean continuum TA* = 152 ± 15 K.
++
++### JCMT processing (three steps, applied per sub-scan)
++1. Fit a **4th-order polynomial** over the full passband to remove the dominant quasi-sinusoidal ripple, which is up to 2 K in TA*.
++2. Boxcar-filter the spectrum over **1024 channels**, fit a **9th-order polynomial** to the filtered spectrum, and subtract that polynomial from the unfiltered data. This removes a second ripple of about 0.1 K.
++3. Remove the residual ripple, which has about 8 and 16 periods across 250 MHz (the known JCMT 16-MHz ripple). The passband is truncated to **100 km/s** and an **8th-order polynomial** is fitted outside an interpolation interval |v| < v_mask.
++   - The adopted mask is **|v| = 5 km/s**, i.e. the fit uses v < -5 and v > +5 km/s.
++   - Masks of 2 and 8 km/s are used as the systematic bounds.
++   - The allowed range was ~4-16 km/s, and no more than ~18 km/s can be interpolated.
++   - The order was described as "an empirical minimum" just below the expected N+1.
++   - Thompson 2021 reproduced this step as a 100 km/s window running from -36 to +64 km/s.
++- An l:c spectrum is formed per sub-observation.
++- A co-author reduced the data independently by collapsing over time and fitting one low-order polynomial. The line was recovered, but at lower S/N.
++- Line-wing loss: the processed model line keeps about 60% of its depth. In 1000 tests with random sine-wave ripples and |v| = 8 km/s, the median was also about 60%, with a few percent of tests recovering the full depth.
++
++### JCMT result (Table 1)
++| Quantity | Value |
++|---|---|
++| l:c depth (whole planet) | **-2.5 ± 0.8 × 10^-4**; masks 2/8 km/s give -2.2 / -3.1 |
++| Centroid | -0.2 ± 1.1 km/s |
++| FWHM | 3.6 ± 1.2 km/s; 2.8 / 8.2 km/s for masks 2/8 |
++| Line-integrated S/N over 10 km/s | **4.3**; 3.0 / 6.7 for masks 2/8 |
++| Per-bin noise | 1σ = 0.46 × 10^-4 per 3.5 km/s bin |
++| Abundance | **~20 ppb**; ~20-30 ppb depending on broadening, systematics -2/+5 ppb |
++| Broadening coefficient adopted | 0.186 cm^-1/atm (NH3 proxy) |
++
++### ALMA data
++- Project **2018.A.00023.S** (Cycle 6 DDT), observed **2019-03-05** in 2 EBs, 12:19-15:50 UTC.
++- **44 × 12 m antennas**, baselines **15-314 m** (C-2 according to Akins 2021).
++- Venus was 15.36" across at phase 0.74.
++- Bandpass and flux calibrator: **Callisto**. Phase calibrator: J2000-1748.
++- Spectral setup: four spws in two pairs, each pair one **1.875 GHz** (wideband) and one **117.1875 MHz** (narrowband) window, every spw with **1920 channels**. One pair was centred near 266.9 GHz (PH3), the other near 266.1 GHz (HDO).
++- Each band was observed with three LO settings.
++- Tsys about 100 K; PWV 1.6-2.1 mm.
++- Analysis resolution: about 8 channels binned to **0.55 km/s**. Synthesized beam 1.088" × 0.777"; rms about 3.5 mJy/beam per channel.
++
++### ALMA processing
++- QA2 calibration was run by the UK ARC node, with Callisto restricted to baselines < 180 kλ.
++- **All baselines < 33 m were flagged.** The authors tested cuts from 20 to 50 m. After the cut, the largest angular scale imaged reliably is 4.3" and the largest detected is 7.1".
++- Phase-only self-calibration with a 30 s solution interval, excluding the central channels. A 1st-order continuum fit was subtracted in the uv domain. Imaging used a 15.36" mask.
++- Spectra were extracted as latitude bands (zonal "side-to-side" means), because limb ripples and gradients were present.
++- Final step: a **12th-order polynomial** over **±40 km/s**, interpolated across **|v| < 5 km/s**. The authors report that order 11 was noisier and order 14 gave no improvement.
++- Continuum values used: 16.1 (whole planet), 16.3 (equator), 16.2 (mid-latitude) and 13.8 (polar) Jy/beam. The primary-beam-corrected whole-planet flux was 2769 Jy.
++- The original bandpass used 8-MHz channel averaging on Callisto. The later re-analysis (arXiv 2011.08176) says 4 MHz; **[discrepancy noted]**.
++
++### ALMA result (Table 1)
++| Region | l:c depth (×10^-4) | Centroid (km/s) | FWHM (km/s) | S/N |
++|---|---|---|---|---|
++| Whole planet | **-0.87 ± 0.11** | +0.7 ± 0.3 | 4.1 ± 0.5 | **13.3** (widely quoted as "~15σ") |
++| Equator | -0.39 ± 0.14 | — | — | 5.0 |
++| Mid-latitude | -1.26 ± 0.14 | — | — | 14.5 |
++| Polar | 3σ limit -0.29 | — | — | — |
++
++- Spatial filtering: comparing continua with and without the short baselines gives losses of 60% (polar) to 92% (equator). Correcting the whole-planet line for this would take the l:c from -0.9 to -4.9 × 10^-4.
++- A simulated 8" off-centre cloud lost 37.5% of its line signal with all baselines and 80-90% with the < 33 m baselines removed.
++
++### Robustness tests reported
++- ALMA offset test: the same reduction was run on windows **offset ±400 channels** (2 windows only). The artefacts produced were about 2 channels wide, with integrated l:c of 18 ± 4% (14-22%) of the real line and FWHM 1.8 and 2.4 km/s, versus 4.1 km/s for the real line.
++- "Double-coincidence" test: the JCMT and ALMA spectra were compared *before* the final polynomial step, and no other common absorption feature was found.
++- ALMA wideband check: a 1st-order fit over -20 to -5 and +5 to +20 km/s gave a line about 50% deeper than in the narrowband data, at -0.9 ± 0.6 km/s, of "modest significance".
++- SO2 bound from the wideband SO2 13(3,11)-13(2,12) non-detection: **≤10 ppb SO2 above 88 km**. That implies a contaminant l:c of at most -0.2 × 10^-4 (the model gives < 2 × 10^-5), a contribution under 10% (8%) of the line integrated over ±5 km/s, and a centroid shift under 0.1 km/s.
++
++---
++
++## 2. Snellen et al. 2020: ALMA re-analysis
++
++**Snellen, I.A.G., Guzman-Ramirez, L., Hogerheijde, M.R., Hygate, A.P.S., van der Tak, F.F.S. "Re-analysis of the 267 GHz ALMA observations of Venus. No statistically significant detection of phosphine." A&A 644, L2 (2020).** DOI [10.1051/0004-6361/202039717](https://doi.org/10.1051/0004-6361/202039717); arXiv [2010.09761](https://arxiv.org/abs/2010.09761).
++
++- **Data:** the original (pre-QA3) 2018.A.00023.S narrowband data, processed with the Greaves scripts. They cut baselines at **>33 m**, and also produced all-baseline, >20 m and >50 m versions; those cuts sit at the 1st, 2nd and 3rd visibility minima. Spectra were binned to **1.10 km/s**.
++  - Limb exclusion: pixels within 1.16" of the limb were dropped.
++  - Their continuum came out at 12.8 Jy/beam, against 16.1 Jy/beam in Greaves 2020.
++  - Imaging: multiscale clean, niter 1e6.
++- **Reproduction:** with the 12th-order fit over ±40 km/s and a |v| < 5 km/s mask, they get SNR **~18**. SNR was defined as peak over std after a 7-step boxcar; Greaves reported 15σ.
++- **Critique mechanism:** removing a high-order polynomial over a short range suppresses the surrounding noise and ripple, which inflates the apparent significance.
++  - Searching by eye within |v| < 60 km/s and applying the same recipe produced **at least 5 other features with SNR > 10**: 3 in absorption and 2 in emission, none with a plausible assignment.
++  - This is a hand-picked demonstration, not a systematic false-alarm rate.
++- **Independent analysis:**
++  - Removing a **3rd-order polynomial** from the disc-averaged spectrum leaves std = **3.5 × 10^-5**, and the PH3 dip has **SNR ~2**. With no polynomial at all the SNR is about 1.
++  - The noise histogram is **bimodal and non-Gaussian**, so no false-alarm probability can be attached.
++  - Ripples alone can give extremes of 1.5-2σ.
++- **Baseline-cut dependence:**
++  - All baselines and >20 m: a dip at SNR ≤ 1.
++  - >33 m: SNR ~2.
++  - >50 m: no dip.
++  - They conclude the >33 m cut maximised the signal. Splitting the data into time halves or quadrants removes any candidate.
++- Their footnote on the QA3-reprocessed data: no clear absorption feature remains.
++
++---
++
++## 3. Thompson 2021: JCMT statistical reliability (closest prior art to a null-distribution study)
++
++**Thompson, M.A. "The statistical reliability of 267-GHz JCMT observations of Venus: no significant evidence for phosphine absorption." MNRAS Letters 501, L18-L22 (2021; online 2020-11-24).** DOI [10.1093/mnrasl/slaa187](https://doi.org/10.1093/mnrasl/slaa187); arXiv [2010.15188](https://arxiv.org/abs/2010.15188).
++
++### What was done
++- **Data:** S16BP007 raw time-series cubes (TA*), processed with modified versions of the Greaves scripts. **512 channels** were blanked at each band edge. The composite spectrum is the time-integrated spectrum at native 0.0347 km/s, divided by the mean continuum.
++- **Low-order test (Section 2.1):**
++  - **3rd- and 4th-order** polynomials were fitted to the collapsed spectrum over several window widths centred on the PH3 velocity, with **|Δv| = 5 km/s** excluded, and the result rebinned to **3.5 km/s**.
++  - Only the 4th-order fit over the smallest window (|Δv| ≤ 30 km/s) recovers a single-channel feature, at **SNR 2.6** and l:c = -1.66 × 10^-4.
++- **Bootstrap 1 (low order):**
++  - A 30 km/s window is slid to centre on **every native channel**, about **4500 windows** in total. Each gets the same fit, and the **minimum within the central ±5 km/s** is recorded.
++  - **65%** of realisations give a deeper minimum than the candidate.
++  - Fully random channel resampling was rejected because it would destroy the ripple structure.
++- **Bootstrap 2 (high order, full Greaves pipeline):**
++  - The full 4th / 9th-smoothed / 8th-over-100-km/s pipeline is re-run with the 100 km/s window centred on different channels, again recording the minimum within ±5 km/s.
++  - **25%** of realisations are deeper than the candidate; the Fig. 5 caption gives 2.38 × 10^-4.
++  - The caption also says "4th-order polynomial fit shown in Figure 4", which looks like a caption slip. **[internal inconsistency noted]**
++  - Conclusion: high-order fitting also creates false positives in the JCMT data.
++
++### What was *not* done
++These points matter for the gap analysis in Section 13.
++- **JCMT only.** No ALMA.
++- **No injection-recovery.** No synthetic PH3 line was injected, so false-negative rate, depth bias and power were never measured.
++- **Only two fixed pipeline configurations** were run through the bootstrap: one low-order (4th order, 30 km/s window) and the full Greaves high-order pipeline. The orders × windows × masks grid of Fig. 2 was shown at the PH3 position only, as a handful of SNR values, and **not** as a significance distribution over the pipeline family.
++- **Test statistic was single-parameter.** It used the minimum anywhere within ±5 km/s, with no velocity-coincidence, width or line-shape criterion. Greaves et al. (2021 Reply and arXiv 2012.05844) attack exactly this point.
++- **Strongly overlapping windows.** Windows were stepped by one 0.0347 km/s channel, so the effective number of independent trials is much smaller than about 4500; Greaves estimate about 70 independent ±1.1 km/s regions. Windows near the band edges and the PH3 region itself are included.
++- **No per-sub-scan variants** of the 3-step pipeline. No Fourier or sinusoid alternatives. No mask-width sweep inside the bootstrap. No pre-registration. No look-elsewhere correction to a fixed target frequency.
++- **No quoted p-value at fixed velocity**; the 65% and 25% figures are fractions of windows deeper than the candidate.
++
++---
++
++## 4. Villanueva et al. 2021: "No evidence" (Matters Arising)
++
++**Villanueva, G.L., Cordiner, M., Irwin, P.G.J., et al. "No evidence of phosphine in the atmosphere of Venus from independent analyses." Nature Astronomy 5, 631-635 (2021).** DOI [10.1038/s41550-021-01422-z](https://doi.org/10.1038/s41550-021-01422-z); arXiv [2010.14305](https://arxiv.org/abs/2010.14305). The first arXiv version was titled "No phosphine in the atmosphere of Venus".
++
++- **Bandpass:** they found the original calibration did not enable `usescratch=True` in setjy for the Callisto model, and that the type of bandpass solution matters a great deal (channel-to-channel vs polynomial vs smoothed). JAO subsequently put the data into **QA3** reprocessing.
++- **Three independent reductions of the JAO-revised data:**
++  1. GSFC, CASA, JAO scripts throughout. Needed a **6th-order** polynomial with the ±5 km/s mask.
++  2. Berkeley, CASA. Phase-only self-cal with a limb-darkened model, no amplitude self-cal. **2nd order** was enough.
++  3. NRAO, AIPS. A second bandpass on a Callisto model, flux rescaled, **<33 m baselines excluded**. **2nd order** was enough.
++- Methods 1 and 2 used all baselines. All three used the whole disc.
++- **Polynomial-order sequence (Suppl. Fig. FS1/S2):** with a 12th-order amplitude bandpass and all baselines, orders 0→12 were fitted with a ±5 km/s mask. Order 6 already gives a good residual and order 11 is similar. **Only order 12 produces a G2020-like feature.**
++- **Upper limit:** **< 1 ppbv (3σ)** with broadening 0.186 cm^-1/atm. With 0.12 the limit is **< 0.7 ppbv**; with 0.286 it is **< 1.5 ppbv**.
++- **JCMT / SO2:** a mesospheric SO2 profile (Belyaev 2012 / Lincowski case D: ~30 ppbv at 80 km, ~100 ppb at 90 km, ~300 ppb at 95 km) reproduces the JCMT feature through the SO2 30(9,21)-31(8,24) line.
++- **Line width:** with 0.186 cm^-1/atm, PH3 at 70 km would be 213 km/s wide. A ±5 or ±10 km/s window therefore keeps only a core formed **above ~80 km**.
++- **Other lines in the same data:** SO2 13(3,11)-13(2,12) gives < 10 ppbv; HDO gives H2O ≈ 60 ppbv for D/H = 200.
++
++## 5. Greaves et al. responses and the Addendum (2020-2021)
++
++**(a) Greaves et al. "Re-analysis of Phosphine in Venus' Clouds," arXiv [2011.08176](https://arxiv.org/abs/2011.08176) (Nov 2020).** This was the first response to Villanueva, and the first QA3 results.
++- **QA3 reprocessing** changed four things:
++  - corrected flux scale;
++  - Callisto model via `usescratch=True`;
++  - bandpass as a polynomial, **3rd order in amplitude and 5th in phase**;
++  - a "zigzag" artefact identified, introduced when bandpass channels are averaged (4 MHz), affecting l:c below about 1:1000.
++- Experimental option: **Venus bandpass self-calibration with a 12th-order amplitude / 5th-order phase polynomial.**
++- Whole-planet spectrum: baselines > 33 m, no post-processing, divided by 13.77 Jy/beam.
++  - **4.8σ line-integrated over ±8 km/s**, centroid -0.6 ± 0.7 km/s, FWHM about 4.5 km/s.
++  - **~1-4 ppb** planet-averaged.
++  - The model was processed with a 12th-order fit and ±10 km/s interpolation, which costs about 25% of the depth.
++- Small region (4" circle near the limb, smoothed-bandpass reduction):
++  - **4th-order** polynomial subtracted.
++  - **4.4σ** over ±7 km/s, centroid +0.5 ± 0.5 km/s, about 5 ppb.
++  - The region was chosen *a posteriori* as being "relatively clean", i.e. selected after looking.
++- New SO2 contamination limit from wideband: -1 × 10^-5.
++
++**(b) Greaves et al. "On the Robustness of Phosphine Signatures in Venus' Clouds," arXiv [2012.05844](https://arxiv.org/abs/2012.05844) (Dec 2020, not peer reviewed as far as I can find).** This is the most direct counter to Thompson.
++- **"Fake line" test on JCMT:**
++  - 95 "draws" at the rest frequencies of 25 C-bearing molecules from the JPL catalogue. They kept 56 frequencies and "cloned" 39 more at 1 MHz steps.
++  - Each draw ran the Greaves script over 100 km/s windows with a ±5 km/s mask, then a Lorentzian fit over ±10 km/s.
++  - **20% of draws are deeper than PH3 in absorption, but only 2/95 (~2%) match in velocity**. Both coincide with the largest ripples. Their summary figure is a chance "under ~1%".
++- **Usable band:** 256 noisy channels were dropped at each end, and ±(5-50) km/s fitting regions were allowed. That leaves 153 km/s, which they count as **about 70 independent ±1.1 km/s test regions**.
++- **Polynomial-order rule:** P = 1 + N, with N the number of peaks plus troughs outside the masked fraction Z. For a ripple of period B, the interpolation gap must be ≤ B/2 (Nyquist). They argue Thompson's 3rd/4th orders under-fit (N ≈ 6) and Snellen/Villanueva's 12th order over-fits.
++- **Fourier baseline:**
++  - KAPPA `fourier` on the 140-row time × frequency stack, keeping 6 components above 10σ in the Hermitian (values 4.67-6.39, σ = 0.42).
++  - Wave periods: 8, 9, 12 and 16 across 250 MHz. Per-observation mean periods 29.5, 20.5 and 15.8 MHz, varying by up to ~7%.
++  - Number of components above 5σ per observation: 2-8.
++  - With this baseline, a 20 ppb model sits at **4.8σ** against baseline uncertainty: line minimum -2.65 × 10^-4, baseline σ 0.55 × 10^-4 in that channel. Measured against the ripple standard deviation it is 3σ.
++
++**(c) Greaves et al. "Reply to: No evidence of phosphine in the atmosphere of Venus from independent analyses." Nature Astronomy 5, 636-639 (2021).** DOI [10.1038/s41550-021-01424-x](https://doi.org/10.1038/s41550-021-01424-x). Preprint: "Recovery of Spectra of Phosphine in Venus' Clouds," arXiv [2104.09285](https://arxiv.org/abs/2104.09285).
++- **ALMA, three calibration methods:**
++  - Venus bandpass self-cal (12th-order amplitude / 5th-order phase), baselines > 33 m, no post-extraction polynomial: whole planet **5.4σ over ±8 km/s**, centroid -0.5 ± 0.6 km/s.
++  - The text gives this as 3σ discrepant with SO2's +1.3 km/s.
++  - Two simpler methods (QA3 plus a 3rd-order image-plane fit; QA3 plus a 6th-order image-plane fit) give **4.5-4.8σ** on the equatorial belt.
++- **l:c_min = -1.8 × 10^-4** using the in-parallel filtered continuum. About 22% of the continuum survives the baseline cut. Abundance **~7 ppb**.
++- Villanueva's all-baseline spectra are about 2.5× noisier channel-to-channel. Both spectra show ripple of about 0.275 mJy/beam peak-to-peak.
++- Their Addendum quotes a **JCMT false-alarm probability < ~1% from a 2-parameter (depth + velocity) test**.
++- A processing script was released for the whole-planet spectrum.
++- Note: Crossref lists the Reply as 01424-x and the Addendum as 01423-y, opposite to the order one might guess.
++
++**(d) Greaves et al. "Addendum: Phosphine gas in the cloud deck of Venus." Nature Astronomy 5, 726-728 (2021).** DOI [10.1038/s41550-021-01423-y](https://doi.org/10.1038/s41550-021-01423-y).
++- **[UNVERIFIED: paywalled, full text not read.]**
++- Going by the Reply and 2104.09285, it presents the QA3/self-cal ALMA spectra that supersede Table 1. It also gives the 2-parameter JCMT false-alarm test (< ~1%), which matches the 95-draw analysis in 2012.05844.
++
++## 6. Greaves et al. 2022 MNRAS: SO2 contamination
++
++**Greaves, J.S., Rimmer, P.B., Richards, A.M.S., et al. "Low levels of sulphur dioxide contamination of Venusian phosphine spectra." MNRAS 514, 2994-3001 (2022).** DOI [10.1093/mnras/stac1438](https://doi.org/10.1093/mnras/stac1438); arXiv [2108.08393](https://arxiv.org/abs/2108.08393). Version 1 was an ApJL submission with different numbers.
++
++- **ALMA processing:**
++  - QA3 basis, baselines **33-314 m**.
++  - **6th-order image-plane fit** for the narrowband (PH3) cube and **3rd-order** for the wideband (SO2) cube. No trendline was fitted to the extracted spectra.
++  - Extraction box: **97 × 37 pixels** at 0.16"/pixel, nearly aligned with the equator, covering 49% of the disc and no latitudes above 40°.
++  - Wideband SO2 ripple was reduced by subtracting a "template" line-free section shifted by +145 km/s.
++- **ALMA PH3:** **7.7σ over ±6 km/s**, centroid -0.2 ± 0.5 km/s.
++  - SO2 13(3,11)-13(2,12) not detected, giving **≲3 ppb SO2 at ≥80 km**. The model was processed with a quadratic fit outside ±10 km/s.
++  - Resulting SO2 contamination: **<2%** over ±10 km/s.
++  - Line depth varies by about ±10% across latitude-band boxes.
++- **JCMT SO2:** archival HARP data from programme **M17AP081** (PI H. Sagawa): SO2 19(1,19)-18(0,18) at 346.6 GHz, 0.98 MHz resolution, observed 26, 17 and 6 days before the PH3 run.
++  - l:c of SO2 was -0.0043, -0.0029 and -0.0044.
++  - Fits after a 4th-order trendline: 20 ppb at ≥75 km or 25 ppb at ≥80 km, with reduced χ² of 1.8 and 1.65.
++- **Contaminant line in the JCMT data:** the model SO2 30(9,21)-31(8,24) line, after a quadratic fit over ±8 km/s, contributes **9-11%** of the JCMT absorption. JCMT PH3 is quoted at **6.7σ over ±8 km/s**, or about 6.0σ after removing the contamination.
++- **Converged depths:** at uniform 3.5 km/s bins, JCMT l:c_min = **-2.1 × 10^-4** and ALMA **-1.7 × 10^-4**, which they summarise as -1.9(±0.2) × 10^-4.
++- **Model caveat:** their simplified code gives SO2 lines 15-25% shallower than detailed codes, and a 1:31 J=31:J=13 line ratio where detailed codes give 1:40 ± 2. Broadening was taken as 0.18 cm^-1/atm.
++
++## 7. Akins et al. 2021: ALMA complications
++
++**Akins, A.B., Lincowski, A.P., Meadows, V.S., Steffes, P.G. "Complications in the ALMA Detection of Phosphine at Venus." ApJL 907, L27 (2021).** DOI [10.3847/2041-8213/abd56a](https://doi.org/10.3847/2041-8213/abd56a); arXiv [2101.09831](https://arxiv.org/abs/2101.09831).
++
++- **Reductions:** both the original and the QA3 (3rd-order amplitude / 5th-order phase) calibrations, each in two variants:
++  - LB: baselines > 33 m;
++  - AB: all baselines.
++- Self-cal used a fitted limb-darkened disc instead of the Butler-JPL-Horizons model. Multiscale CLEAN; the data stay at 1920 channels.
++- Spectra were binned to 1.1 km/s, then given **a 12th-order polynomial over ±40 km/s with a ±5 km/s mask**, following G2020.
++- **Results:**
++  - Original calibration plus the 12th-order fit gives a distinct 266.94 GHz feature.
++  - **The QA3 calibration gives no feature.** The wideband data show no feature under either calibration.
++  - They caution that a 12th-order *bandpass* (as in Greaves's later self-cal) could create the same problem as the post-hoc 12th-order fit.
++- **Spatial filtering:**
++  - The C-2 maximum recoverable scale is about 9.8"; with the < 33 m (~30 kλ) cut it is about 7.1".
++  - Simulated SO2 distributions are diluted by **>90%, about 95% for large-scale/hemispheric patterns** with LB, and some even appear in emission.
++  - So SO2 at hundreds of ppb could go undetected in the ALMA wideband data.
++
++## 8. Lincowski et al. 2021: mesospheric SO2
++
++**Lincowski, A.P., Meadows, V.S., Crisp, D., et al. "Claimed Detection of PH3 in the Clouds of Venus Is Consistent with Mesospheric SO2." ApJL 908, L44 (2021).** DOI [10.3847/2041-8213/abde47](https://doi.org/10.3847/2041-8213/abde47); arXiv [2101.09837](https://arxiv.org/abs/2101.09837).
++
++- Radiative transfer with SMART/LBLABC and HITRAN2016, SO2 broadened by CO2 (γ about 0.17-0.19 cm^-1/atm).
++- The 266.94 GHz core forms **above 80 km**, not in the clouds.
++- **Case D:** an SO2 profile running from 30 ppb at 78 km to 400 ± 150 ppb at 100 km fits the JCMT feature's depth and width **without PH3**. It is consistent with the 275 ppb at 64 km that Encrenaz 2019 measured with TEXES in July 2017.
++- With ALMA dilution, the 267.54 GHz reference line falls below Greaves's limit.
++- **Methods note for a reanalysis:** they built l:c by masking and linear interpolation of the noiseless model; the data's polynomial processing was not applied to the models.
++
++## 9. Infrared and in-situ constraints
++
++**Encrenaz, T., Greathouse, T.K., Marcq, E., et al. "A stringent upper limit of the PH3 abundance at the cloud top of Venus." A&A 643, L5 (2020).** DOI [10.1051/0004-6361/202039559](https://doi.org/10.1051/0004-6361/202039559); arXiv [2010.07817](https://arxiv.org/abs/2010.07817).
++- IRTF/TEXES, observed **2015-03-28** at 01:21 UT, covering 951-956 cm^-1. Venus was 14" across.
++- Key PH3 line: **955.23 cm^-1**; analysis restricted to 954-956 cm^-1.
++- Disc-integrated **3σ < 5 ppbv**, assuming a constant profile. Sensitive near the cloud top and lower mesosphere, about 60+ km.
++- PH3 broadening was taken from an NH3 analogue: 0.112 cm^-1/atm.
++
++**Trompet, L., Robert, S., Mahieux, A., et al. "Phosphine in Venus' atmosphere: Detection attempts and upper limits above the cloud top assessed from the SOIR/VEx spectra." A&A 645, L4 (2021).** DOI [10.1051/0004-6361/202039932](https://doi.org/10.1051/0004-6361/202039932).
++- No detection. Their abstract says the limits are nearly two orders of magnitude below 20 ppb.
++- Cordiner 2022 cites them as "<20 ppb" in places, and Villanueva cites "<0.2 ppbv". **[Exact altitude-resolved values not extracted; full text not read.]**
++
++**Mogul, R., Limaye, S.S., Way, M.J., Cordova, J.A. "Venus' Mass Spectra Show Signs of Disequilibria in the Middle Clouds." GRL 48, e2020GL091327 (2021).** DOI [10.1029/2020GL091327](https://doi.org/10.1029/2020GL091327); arXiv [2009.12758](https://arxiv.org/abs/2009.12758).
++- Pioneer Venus Large Probe neutral mass spectrometer, 51.3 km. Assigns PH3 at 33.997 amu/q and PH2+, but these blend with H2S+ (33.988) and HS+.
++- The "~100 ppb" figure is Greaves's scaling in 2011.08176, not Mogul's.
++
++## 10. SOFIA (J=2-1 at 534 GHz, J=4-3 at 1067 GHz)
++
++The brief said 1-1.5 THz. In fact the bands were 0.534 and 1.067 THz.
++
++**Cordiner, M.A., Villanueva, G.L., Wiesemeyer, H., et al. "Phosphine in the Venusian Atmosphere: A Strict Upper Limit From SOFIA GREAT Observations." GRL 49, e2022GL101055 (2022).** DOI [10.1029/2022GL101055](https://doi.org/10.1029/2022GL101055); arXiv [2210.13519](https://arxiv.org/abs/2210.13519).
++- **Observations:** 4GREAT on 2021-11-10, 12 and 13 (DDT #75_0059), **36 min** on Venus. Venus was 28" across. The beam was 54" (4G1) and 25" (4G2), pointed 8" off centre.
++- **Spectrometer:** FFTS covering 4-8 GHz IF in 16,384 channels at **244 kHz**, rebinned ×4 to 976 kHz.
++- **Lines:**
++  - 533.7946 and 533.8153 GHz (J=2-1, in 4G1 LSB);
++  - 1066.8359, 1066.8769, 1067.0003 and 1067.2063 GHz (J=4-3, in 4G2 USB).
++- **Fringes:** about 0.7% of the continuum. Removed with an **iterative Lomb-Scargle** fit of 7 sinusoids per channel, with ±5 km/s masks, analysed within ±100 km/s.
++- **RMS:** 24 mK (4G1) and 59 mK (4G2).
++- **Limits (Δχ² vs constant-abundance PSG model):**
++  - J=4-3: **< 0.8 ppb at 75-110 km**, at 99% confidence (Δχ² = 6.63).
++  - J=2-1: a minimum at 2.3 ppb with Δχ² = -2.3, i.e. **~1.5σ**, and a 99% limit of 6.97 ppb.
++
++**Greaves, J.S., Petkowski, J.J., Richards, A.M.S., Sousa-Silva, C., Seager, S., Clements, D.L. "Comment on 'Phosphine in the Venusian Atmosphere: A Strict Upper Limit From SOFIA GREAT Observations' by Cordiner et al." GRL 50, e2023GL103539 (2023).** DOI [10.1029/2023GL103539](https://doi.org/10.1029/2023GL103539); arXiv [2211.09852](https://arxiv.org/abs/2211.09852), "Recovering Phosphine in Venus' Atmosphere from SOFIA Observations".
++- Bypassed the hot/cold load calibration, forming l/c = (On_line - Off*_line) / [0.5(On - Off)], with Off* scaled by about 1.05.
++- One-stage Fourier cleaning with 3σ cuts and quadratic interpolation across the line regions.
++- Stacked the 24 J=4-3 samples (6 observations × 4 components) to get **5.7σ, ~3 ppb**.
++- The method failed for J=2-1.
++- Proposed a morning/evening photolysis explanation for the spread of results.
++
++**Cordiner, M.A., et al. Reply.** GRL 50 (2023), DOI [10.1029/2023GL106136](https://doi.org/10.1029/2023GL106136).
++- They re-ran the load-free method and found it leaves bandpass residuals from the arbitrary off-scaling. The result also depends on an ill-constrained continuum interpolation at the line positions.
++- The claimed lines are artefacts. **[Read from search summary and DOAJ record only; full text not read.]**
++
++## 11. JCMT-Venus (2022-2026) and Greaves 2024 methods paper
++
++**Clements, D.L. "Venus Phosphine: Updates and lessons learned." Proc. IAU Symp. 387 (2024).** arXiv [2409.13438](https://arxiv.org/abs/2409.13438). Related talk: RAS NAM, Hull, 2024-07-17 (press coverage only).
++- **Programme:** JCMT-Venus, **200 h** awarded, with campaigns in Feb 2022, Jul 2023 and Sep 2023; about 100 h had been used at the time of writing.
++- **Instrument:** 'Ū'ū receiver on Nāmakanui. RxA3 was retired in 2020.
++- **PH3 results so far:**
++  - Fourier ripple removal on "the first few days" of campaign 1 recovers both the PH3 and HDO line cores.
++  - An experimental "post-hoc frequency switching" step keeps the broad wings and gives **~0.3 ppm PH3 at ~55 km (preliminary)**.
++  - **No significance, no false-alarm rate and no line depth are given.** Not peer reviewed.
++
++**Tang, W., Clements, D.L., Greaves, J., et al. "JCMT-Venus: Daily Monitoring of HDO and SO2 Absorption in Venus' Mesosphere." MNRAS (accepted 2026-11-12).** arXiv [2611.18271](https://arxiv.org/abs/2611.18271).
++- **Data:** 'Ū'ū (2SB, dual polarisation) with ACSIS hybrid mode: 2 × 1000 MHz spws per IF, **2048 channels each, 0.488 MHz/channel**. USB tuning at 266.7445 GHz (campaign 1) and 266.8445 GHz (later campaigns).
++- **Campaigns:**
++  - 1-20 Feb 2022, 191 observations (morning);
++  - 6-27 Jul 2023, 122 observations (evening);
++  - 27 Aug-24 Sep 2023, 114 observations (morning).
++  - Each observation is 4 × 30 s; beam FWHP 18.4"; Venus > 36" across.
++- **Pipeline:**
++  - Remove a mean-filtered large-scale ripple (~300 MHz period).
++  - Average each day's scans, then linearly interpolate across ±2 channels at the line.
++  - Fourier-transform a 401-channel section, keep the dominant components and subtract the inverse transform.
++  - Forward-model the abundance through the same processing.
++- **Injection tests:** model lines injected **±50-100 channels from the line** (102 per day), with the 16th/84th percentiles taken as the error bars.
++- **This paper reports HDO and SO2 only, not PH3.** It cites a JCMT-Venus overview paper, **Clements et al. 2026, PASP**, which I could not find online.
++- **EPSC2026-1119** (Tang, Clements, Greaves, Richards, Peel) says it will present a "re-detection of PH3" and its robustness, with no numbers in the abstract. Four campaigns are complete and a fifth was approved for Jul 2026. [Abstract](https://meetingorganizer.copernicus.org/EPSC2026/EPSC2026-1119.html).
++
++**Greaves, J.S. "Limits to dynamic range in GHz-THz single-dish planetary spectra." RAS Techniques & Instruments 3, 759-770 (2024).** DOI [10.1093/rasti/rzae046](https://doi.org/10.1093/rasti/rzae046); arXiv [2411.04078](https://arxiv.org/abs/2411.04078).
++- **Data for the fake-line test:** JCMT **May 2023**, 1.8 GHz band, 13 short test observations, about 30 min on Venus. HDO at 266.161 GHz was used as the "training" line.
++- **Fit settings:** **12th-order polynomial over 100 km/s with a 10 km/s bridge**.
++  - Orders 6-11 left larger residuals, up to about 25% noisier.
++  - Higher orders reduced noise by less than 10%.
++- **Fake-line scan:** the window was stepped by 2 channels (1.1 km/s) across about 1940 km/s, about **1750 tests**.
++  - About 12 candidates came out within 1 km/s of the window centre, an **initial false-alarm rate of ~0.7%**.
++  - 3 survived as distinct; all failed shape and order-stability checks and lay near the band ends.
++- The abstract claims "zero fake lines in >1000 comparisons" for an H2SO4 limit.
++- **This is the first published sliding-window false-alarm test paired with an explicit order-stability criterion, but it is on 2023 data and the HDO line, not PH3 in the 2017 or 2019 data.**
++
++## 12. Other reviews and secondary sources (context only)
++
++- Clements, D.L. "Venus, Phosphine and the Possibility of Life." Contemporary Physics 63, 180 (2022/23), DOI [10.1080/00107514.2023.2184932](https://doi.org/10.1080/00107514.2023.2184932); arXiv [2301.05160](https://arxiv.org/abs/2301.05160).
++- Bains et al. "Phosphine on Venus Cannot be Explained by Conventional Processes," Astrobiology (2021); arXiv [2009.06499](https://arxiv.org/abs/2009.06499). Chemistry only.
++- Bibas & Vidal 2025, arXiv [2512.04122](https://arxiv.org/abs/2512.04122), and Vidal et al. 2026, arXiv [2607.17217](https://arxiv.org/abs/2607.17217). Sociology of the claim; they describe community opinion as having drifted toward scepticism.
++- "Beaudet" (named in the brief): **no Venus PH3 paper by an author of that name was found.** **[not located]**
++- No 2024-2026 peer-reviewed paper re-processing the **2017 JCMT or 2019 ALMA PH3 data** was found. ALMA follow-up observations had not been approved as of the 2023 review; I found no later evidence either way. **[not verified]**
++
++---
++
++## Summary table of reported PH3 1-0 numbers (same two datasets unless noted)
++
++| Paper | Data / calibration | Baseline treatment | Depth l:c (×10^-4) | Significance | Abundance |
++|---|---|---|---|---|---|
++| Greaves 2020 | JCMT 2017 | 4th + 9th(smoothed) + 8th over 100 km/s, mask ±5 | -2.5 ± 0.8 | 4.3 (3.0-6.7) | ~20 ppb |
++| Greaves 2020 | ALMA QA2, >33 m | 12th over ±40, mask ±5 | -0.87 ± 0.11 | 13.3 ("15σ") | ~7 ppb unfiltered |
++| Snellen 2020 | ALMA QA2, >33 m | 3rd order | std 0.35 | ~2 (≤1 for other cuts) | — |
++| Thompson 2021 | JCMT 2017 | 3rd/4th, ≤30 km/s, mask ±5 | -1.66 | 2.6; 65% of windows deeper | — |
++| Thompson 2021 | JCMT 2017 | full G2020 pipeline | 2.38 (caption) | 25% of windows deeper | — |
++| Villanueva 2021 | ALMA JAO-revised, 3 groups | 6th (all baselines) / 2nd | none | — | <1 ppbv (3σ) |
++| Greaves 2011.08176 | ALMA QA3 + 12th-amp self-cal | none post-extraction | — | 4.8 (±8 km/s) | ~1-4 ppb |
++| Akins 2021 | ALMA QA3, >33 m | 12th over ±40, mask ±5 | none | — | — |
++| Greaves 2021 Reply | ALMA self-cal, >33 m | none post-extraction | -1.8 | 5.4 (±8 km/s) | ~7 ppb |
++| Greaves 2022 MNRAS | ALMA QA3, 6th-order image-plane, half-disc box | none | -1.7 (3.5 km/s bins) | 7.7 (±6 km/s) | — |
++| Greaves 2022 MNRAS | JCMT 2017 | G2020 | -2.1 | 6.7 (±8 km/s) | — |
++| Greaves 2012.05844 | JCMT 2017 | Fourier (6 components) | -2.65 (model) | 4.8σ vs baseline σ | 20 ppb model |
++
++Note how the JCMT significance grows from 4.3 to 6.7 across Greaves papers on the same data. The difference is the integration range and noise definition, not new data. Snellen and Thompson show the significance depends strongly on noise definition and baseline order.
++
++---
++
++## 13. What is not yet done (gap for a new reanalysis)
++
++**Question:** has anyone published a significance *distribution* over a pre-registered pipeline family (polynomial orders × fit windows × bandpass/calibration handling), with injection-recovery and line-free-window false-detection rates, on **both** the JCMT 2017 and ALMA 2019 data?
++
++**Answer: no.** The pieces exist only in fragments, each on one dataset, with one or two pipelines, and none pre-registered.
++
++1. **Thompson 2021 (JCMT only)** is the closest.
++   - Did: two fixed pipelines (4th order over a 30 km/s window with a ±5 mask; the full G2020 4th/9th/8th pipeline over 100 km/s), each slid across every native channel, about 4500 strongly overlapping windows.
++   - Statistic: the minimum within ±5 km/s. Result: 65% and 25% of windows deeper than the candidate.
++   - Did not: inject lines (no recovery or power); scan orders, windows or masks *inside* the null distribution (Fig. 2 shows only a few SNRs at the PH3 position); use a velocity/width criterion; correct for window overlap; touch ALMA; pre-register.
++2. **Greaves 2012.05844 (JCMT only):** one pipeline (G2020, 8th order), 95 catalogue-frequency draws, a two-parameter criterion (depth + velocity within errors) giving ≈2% (2/95), "under ~1%" after inspection. Sample size is small, the draws were curated, there is no injection test, and it is not peer reviewed.
++3. **Greaves 2020 ALMA (QA2):** offset test on only **2** windows (±400 channels). A JCMT sine-wave injection (1000 seeds) measured depth loss (~60%) but no detection rate.
++4. **Snellen 2020 ALMA (QA2):** 5 hand-picked spurious >10σ features and 4 baseline cuts. No systematic FAR, no injection, nothing on QA3.
++5. **Villanueva 2021 ALMA (JAO-revised):** 3 calibration paths and an order sweep 0-12 at the PH3 position only. They show a 12th-order feature appears where order 6 or 11 gives none, but there is no null distribution elsewhere in the band and no injection.
++6. **Akins 2021 ALMA:** QA2 vs QA3 × LB/AB baseline sets, with a fixed 12th-order post-fit, plus spatial-dilution simulations for SO2. No FAR or injection for PH3.
++7. **Greaves 2024 RASTI:** the first sliding-window FAR (~0.7% initial) combined with an order-stability criterion, but on **2023 JCMT 'Ū'ū data and HDO**, not on PH3 in the 2017 or 2019 data.
++8. **Tang et al. 2026:** injection-recovery at ±50-100 channels (102 per day), but for **HDO and SO2 in 2022-2023 data**, using a 4-channel interpolation. No PH3 and no FAR.
++
++**Open space for a new reanalysis:**
++- A frozen family run on both JCMT S16BP007 (140 spectra) and ALMA 2018.A.00023.S. For ALMA, include QA2 vs QA3 vs Venus-self-cal bandpass, and baseline cuts of all / >20 / >33 / >50 m.
++- The family grid:
++  - polynomial orders, roughly 1-14;
++  - fit half-windows, roughly 20-100 km/s;
++  - masks of ±2/5/8/10 km/s;
++  - per-sub-scan vs collapsed processing;
++  - Fourier or sinusoid alternatives (G2012.05844 / G2024 / Lomb-Scargle as in Cordiner 2022);
++  - image-plane vs spectral-domain fits for ALMA.
++- For every configuration, report:
++  - significance at the fixed predicted velocity;
++  - the null distribution from line-free windows, using non-overlapping or decorrelated windows and a fixed-velocity criterion (both one- and two-parameter, to answer the Thompson vs Greaves dispute);
++  - injection-recovery of a radiative-transfer-shaped line at several depths (e.g. 0.5-3 × 10^-4), giving power and depth bias;
++  - an SO2 template at +1.335 km/s fitted jointly, so the PH3/SO2 split is a parameter rather than an argument.
++- Then publish the **distribution** of the PH3 statistic across the family instead of one chosen pipeline.
++
++**Caveats a reanalysis must address from this literature:**
++- The JCMT ripple changes within and between mornings, with 8/9/12/16 periods in 250 MHz.
++- ALMA's spatial filtering means l:c depends on which continuum is used (filtered vs model). Greaves 2021 says about 22% of the continuum survives the >33 m cut.
++- Any a posteriori region choice (e.g. the 4" circle, the 97 × 37 box) is a forking path.
++- The ALMA archive now serves QA3-calibrated products, so the QA2 state used in 2020 must be rebuilt from the raw data and the original scripts (Greaves 2020 Supplementary Software 2-4).
+diff --git a/alien_venus_ph3_1213/scripts/alma_beams.py b/alien_venus_ph3_1213/scripts/alma_beams.py
+new file mode 100644
+index 0000000000..6ac8b0efa3
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/alma_beams.py
+@@ -0,0 +1,13 @@
++"""Summarize per-channel restoring beams (BEAMS table metadata) for pbcor cubes, excluding blind PH3 window channels.
++Usage: python -I alma_beams.py <product_dir>"""
++import sys, glob, os
++import numpy as np
++from astropy.io import fits
++for f in sorted(glob.glob(os.path.join(sys.argv[1], '*cube*pbcor.fits'))):
++    with fits.open(f) as hl:
++        h = hl[0].header; b = hl['BEAMS'].data
++        n = h['NAXIS3']; fr = h['CRVAL3'] + (np.arange(n)+1-h['CRPIX3'])*h['CDELT3']
++        ok = ~((fr >= 266.90e9) & (fr <= 266.99e9))
++        ch = np.asarray(b['CHAN']); keep = ok[ch]
++        bm, bn, pa = (np.asarray(b[k])[keep] for k in ('BMAJ','BMIN','BPA'))
++        print(os.path.basename(f), f"beam (median over {keep.sum()} non-blind chans): {np.median(bm):.3f}\" x {np.median(bn):.3f}\" PA {np.median(pa):.1f} deg; BMAJ range {bm.min():.3f}-{bm.max():.3f}; unit {hl['BEAMS'].header.get('TUNIT1')}")
+diff --git a/alien_venus_ph3_1213/scripts/alma_download.sh b/alien_venus_ph3_1213/scripts/alma_download.sh
+new file mode 100755
+index 0000000000..cc731ef6d6
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/alma_download.sh
+@@ -0,0 +1,26 @@
++#!/bin/bash
++# Download ALMA 2018.A.00023.S (MOUS uid://A001/X13b3/X1f) files, anonymous, resumable.
++# Usage: alma_download.sh <data/alma dir>
++set -u
++D="$1"; B=https://almascience.eso.org/dataPortal
++LOG="$D/download.log"
++mkdir -p "$D/products_tar" "$D/raw" "$D/meta"
++get() { # url destdir
++  local u="$1" dd="$2" f; f="$dd/$(basename "$u")"
++  local exp; exp=$(curl -sIL "$u" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-length"{v=$2} END{print v}')
++  if [ -f "$f" ] && [ "$(stat -f %z "$f")" = "$exp" ]; then echo "$(date -u +%FT%TZ) SKIP complete $f ($exp)" >>"$LOG"; return 0; fi
++  echo "$(date -u +%FT%TZ) START $u -> $f (expected $exp bytes)" >>"$LOG"
++  for try in 1 2 3 4 5 6 7 8; do
++    curl -sSL --fail -C - --retry 5 --retry-delay 20 -o "$f" "$u" 2>>"$LOG"
++    if [ "$(stat -f %z "$f" 2>/dev/null)" = "$exp" ]; then echo "$(date -u +%FT%TZ) DONE $f" >>"$LOG"; return 0; fi
++    echo "$(date -u +%FT%TZ) retry $try $f size=$(stat -f %z "$f" 2>/dev/null)" >>"$LOG"; sleep 30
++  done
++  echo "$(date -u +%FT%TZ) FAIL $f" >>"$LOG"; return 1
++}
++get $B/member.uid___A001_X13b3_X1f.README.txt "$D/meta"
++get $B/2018.A.00023.S_uid___A001_X13b3_X1f_auxiliary.tar "$D/products_tar"
++get $B/2018.A.00023.S_uid___A001_X13b3_X1f_001_of_001.tar "$D/products_tar"
++echo "$(date -u +%FT%TZ) PRODUCTS_AUX_FINISHED" >>"$LOG"
++get $B/2018.A.00023.S_uid___A002_Xd90607_X10526.asdm.sdm.tar "$D/raw"
++get $B/2018.A.00023.S_uid___A002_Xd90607_X10f75.asdm.sdm.tar "$D/raw"
++echo "$(date -u +%FT%TZ) ALL_FINISHED" >>"$LOG"
+diff --git a/alien_venus_ph3_1213/scripts/alma_download_raw.sh b/alien_venus_ph3_1213/scripts/alma_download_raw.sh
+new file mode 100755
+index 0000000000..27bec14383
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/alma_download_raw.sh
+@@ -0,0 +1,15 @@
++#!/bin/bash
++# Download one ALMA raw ASDM tar. The archive does not honour Range requests (HTTP 416), so no resume:
++# each attempt is a full download to <file>.part, renamed on exact size match.
++# Usage: alma_download_raw.sh <host> <filename> <expected_bytes> <destdir> <log>
++set -u
++H="$1"; F="$2"; EXP="$3"; DD="$4"; LOG="$5"; f="$DD/$F"
++if [ -f "$f" ] && [ "$(stat -f %z "$f")" = "$EXP" ]; then echo "$(date -u +%FT%TZ) SKIP complete $f" >>"$LOG"; exit 0; fi
++for try in 1 2 3 4 5 6; do
++  echo "$(date -u +%FT%TZ) START try $try https://$H/dataPortal/$F -> $f (expected $EXP)" >>"$LOG"
++  curl -sSL --fail --speed-limit 20000 --speed-time 300 -o "$f.part" "https://$H/dataPortal/$F" 2>>"$LOG"
++  s=$(stat -f %z "$f.part" 2>/dev/null)
++  if [ "$s" = "$EXP" ]; then mv "$f.part" "$f"; echo "$(date -u +%FT%TZ) DONE $f" >>"$LOG"; exit 0; fi
++  echo "$(date -u +%FT%TZ) incomplete try $try $f size=$s" >>"$LOG"; sleep 60
++done
++echo "$(date -u +%FT%TZ) FAIL $f" >>"$LOG"; exit 1
+diff --git a/alien_venus_ph3_1213/scripts/alma_filelist.py b/alien_venus_ph3_1213/scripts/alma_filelist.py
+new file mode 100644
+index 0000000000..43fe393631
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/alma_filelist.py
+@@ -0,0 +1,14 @@
++"""List downloadable files for the MOUS via ALMA DataLink (astroquery get_data_info), expand nested tarballs."""
++import sys
++from astroquery.alma import Alma
++out = sys.argv[1]
++alma = Alma(); alma.archive_url = "https://almascience.eso.org"
++t = alma.get_data_info('uid://A001/X13b3/X1f', expand_tarfiles=True)
++print(t.colnames)
++t.write(out + "/datalink_X1f.ecsv", overwrite=True, format='ascii.ecsv')
++tot=0
++for r in t:
++    sz = r['content_length']
++    tot += sz if sz else 0
++    print(f"{sz/1e6 if sz else -1:12.1f} MB  {r['semantics']:<20} {r['access_url']}")
++print("total MB", tot/1e6)
+diff --git a/alien_venus_ph3_1213/scripts/alma_headers.py b/alien_venus_ph3_1213/scripts/alma_headers.py
+new file mode 100644
+index 0000000000..f1000002b0
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/alma_headers.py
+@@ -0,0 +1,24 @@
++"""Header-only inspection of ALMA product FITS cubes. Reads no pixel data.
++Usage: python -I alma_headers.py <product_dir>"""
++import sys, glob, os
++import numpy as np
++from astropy.io import fits
++PH3 = (266.90e9, 266.99e9)
++for f in sorted(glob.glob(os.path.join(sys.argv[1], '*.fits*'))):
++    h = fits.getheader(f, 0)
++    print('==', os.path.basename(f))
++    print('  NAXIS', [h.get(f'NAXIS{i}') for i in range(1, h['NAXIS']+1)], 'BUNIT', h.get('BUNIT'))
++    for i in range(1, h['NAXIS']+1):
++        print(f"  ax{i} {h.get(f'CTYPE{i}')} CRVAL={h.get(f'CRVAL{i}')} CDELT={h.get(f'CDELT{i}')} CRPIX={h.get(f'CRPIX{i}')} CUNIT={h.get(f'CUNIT{i}')}")
++    print('  SPECSYS', h.get('SPECSYS'), 'RESTFRQ', h.get('RESTFRQ'), 'VELREF', h.get('VELREF'), 'BMAJ"', round(h.get('BMAJ',0)*3600,4), 'BMIN"', round(h.get('BMIN',0)*3600,4), 'BPA', h.get('BPA'), 'CASAMBM', h.get('CASAMBM'))
++    print('  OBJECT', h.get('OBJECT'), 'DATE-OBS', h.get('DATE-OBS'), 'ORIGIN', h.get('ORIGIN'), 'TELESCOP', h.get('TELESCOP'))
++    for i in range(1, h['NAXIS']+1):
++        if str(h.get(f'CTYPE{i}', '')).startswith('FREQ'):
++            n = h[f'NAXIS{i}']; c = h[f'CRVAL{i}'] + (np.arange(n)+1-h[f'CRPIX{i}'])*h[f'CDELT{i}']
++            lo, hi = c.min(), c.max()
++            inwin = np.sum((c >= PH3[0]) & (c <= PH3[1]))
++            print(f"  freq range {lo/1e9:.6f}-{hi/1e9:.6f} GHz, nchan {n}, chan width {h[f'CDELT{i}']/1e3:.3f} kHz; covers 266.94 GHz: {lo<=266.94e9<=hi}; channels in 266.90-266.99 blind window: {inwin}")
++    hist = [l for l in h.get('HISTORY', [])][:0]
++    if len(fits.open(f)) > 1:
++        with fits.open(f) as hl:
++            print('  extensions', [(e.name, getattr(e,'columns',None) and e.columns.names) for e in hl[1:]])
+diff --git a/alien_venus_ph3_1213/scripts/alma_manifest.sh b/alien_venus_ph3_1213/scripts/alma_manifest.sh
+new file mode 100755
+index 0000000000..ff6b381b14
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/alma_manifest.sh
+@@ -0,0 +1,12 @@
++#!/bin/bash
++# Write MANIFEST.tsv (file, size_bytes, md5) for all files under data/alma (excluding partial raw downloads and the log).
++# Usage: alma_manifest.sh <data/alma dir>. Re-run after raw downloads finish.
++D="$1"; cd "$D" || exit 1
++printf "file\tsize_bytes\tmd5\tstatus\n" > MANIFEST.tsv.tmp
++find . -type f ! -name 'MANIFEST.tsv*' ! -name download.log ! -name PROVENANCE.md | sort | while read -r f; do
++  s=$(stat -f %z "$f"); st=complete
++  case "$f" in ./raw/*) grep -q "DONE ${D}/${f#./}" download.log || st=partial;; esac
++  if [ $st = complete ]; then m=$(md5 -q "$f"); else m=NA; fi
++  printf "%s\t%s\t%s\t%s\n" "${f#./}" "$s" "$m" "$st" >> MANIFEST.tsv.tmp
++done
++mv MANIFEST.tsv.tmp MANIFEST.tsv
+diff --git a/alien_venus_ph3_1213/scripts/alma_query.py b/alien_venus_ph3_1213/scripts/alma_query.py
+new file mode 100644
+index 0000000000..049fc80abd
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/alma_query.py
+@@ -0,0 +1,15 @@
++"""Query ALMA ObsCore TAP for project 2018.A.00023.S; write obscore table + datalink file list."""
++import sys, json
++from astroquery.alma import Alma
++out = sys.argv[1]
++alma = Alma()
++alma.archive_url = "https://almascience.eso.org"
++q = "SELECT * FROM ivoa.obscore WHERE proposal_id = '2018.A.00023.S'"
++res = alma.query_tap(q).to_table()
++print(len(res), "rows")
++cols = ['member_ous_uid','group_ous_uid','obs_id','target_name','t_min','t_exptime','frequency','em_min','em_max','spectral_resolution','velocity_resolution','frequency_support','band_list','antenna_arrays','s_resolution','data_rights','obs_release_date','qa2_passed','scan_intent','pol_states','cont_sensitivity_bandwidth','sensitivity_10kms']
++for r in res:
++    print('----')
++    for c in cols:
++        if c in res.colnames: print(f"  {c}: {r[c]}")
++res.write(out + "/obscore_2018.A.00023.S.ecsv", overwrite=True, format='ascii.ecsv')
+diff --git a/alien_venus_ph3_1213/scripts/analyze.py b/alien_venus_ph3_1213/scripts/analyze.py
+new file mode 100644
+index 0000000000..82a4bebc48
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/analyze.py
+@@ -0,0 +1,109 @@
++"""Summarise controls and (if present) target results for one tag, applying FREEZE.md sections 5-6.
++
++Usage: analyze.py <tag>  -> results/<tag>/summary.json, per_config.csv, plots
++"""
++from __future__ import annotations
++import json, os, sys
++import numpy as np
++import pandas as pd
++
++KEYS = ["p", "wfrac", "mode", "fwhm", "ripple", "so2", "coadd"]
++
++
++def mad_sigma(a):
++    a = np.asarray(a, float)
++    return 1.4826 * np.median(np.abs(a - np.median(a)))
++
++
++def main(tag):
++    d = os.path.join(os.path.dirname(__file__), "..", "results", tag)
++    nul = pd.read_csv(os.path.join(d, "nulls.csv"))
++    inj = pd.read_csv(os.path.join(d, "inject.csv"))
++    rows = []
++    for key, g in nul.groupby(KEYS):
++        cfg = dict(zip(KEYS, key))
++        n = len(g)
++        sig = mad_sigma(g["a"]) if n else np.nan
++        z_null = -g["a"].values / sig
++        zf = g["a"].values / g["a_formal"].values
++        r = dict(cfg, N_null=n, sigma_null=sig,
++                 fdr_formal_abs3=float(np.mean(np.abs(zf) > 3)) if n else np.nan,
++                 fdr_formal_absorb3=float(np.mean(zf < -3)) if n else np.nan,
++                 fdr_null_absorb3=float(np.mean(z_null > 3)) if n else np.nan,
++                 median_formal=float(np.median(g["a_formal"])) if n else np.nan)
++        gi = inj
++        for k, v in cfg.items():
++            gi = gi[gi[k] == v]
++        for kk, gk in gi.groupby("k"):
++            r[f"compl_k{kk}"] = float(np.mean(-gk["a"].values / sig > 3))
++            r[f"bias_k{kk}"] = float(np.median(gk["a_minus_null"].values / gk["depth"].values))
++        for j, (dd, gk) in enumerate(gi[gi.k == -1].groupby("depth")):
++            r[f"pub{j}_depth"] = dd
++            r[f"pub{j}_compl"] = float(np.mean(-gk["a"].values / sig > 3))
++            r[f"pub{j}_bias"] = float(np.median(gk["a_minus_null"].values / dd))
++        r["calibrated"] = n >= 20
++        r["passes_controls"] = bool(r["calibrated"] and r.get("compl_k5", 0) >= 0.8 and r["fdr_null_absorb3"] <= 0.02)
++        rows.append(r)
++    pc = pd.DataFrame(rows)
++    summ = dict(tag=tag, n_configs=len(pc), n_calibrated=int(pc.calibrated.sum()),
++                n_pass_controls=int(pc.passes_controls.sum()))
++    summ["fdr_formal_absorb3_by_p"] = pc.groupby("p").fdr_formal_absorb3.median().round(4).to_dict()
++    summ["fdr_formal_abs3_by_p"] = pc.groupby("p").fdr_formal_abs3.median().round(4).to_dict()
++    summ["fdr_null_absorb3_by_p"] = pc.groupby("p").fdr_null_absorb3.median().round(4).to_dict()
++    summ["sigma_null_by_p"] = pc.groupby("p").sigma_null.median().to_dict()
++    summ["inflation_sigma_null_over_formal_by_p"] = (pc.groupby("p").sigma_null.median() / pc.groupby("p").median_formal.median()).round(3).to_dict()
++    for kk in [1, 2, 3, 4, 5, 7, 10]:
++        if f"compl_k{kk}" in pc:
++            summ[f"compl_k{kk}_by_p"] = pc.groupby("p")[f"compl_k{kk}"].median().round(3).to_dict()
++            summ[f"bias_k{kk}_by_p"] = pc.groupby("p")[f"bias_k{kk}"].median().round(3).to_dict()
++    for j in range(4):
++        if f"pub{j}_depth" in pc:
++            summ[f"pub{j}"] = dict(depth=float(pc[f"pub{j}_depth"].iloc[0]),
++                                  compl_by_p=pc.groupby("p")[f"pub{j}_compl"].median().round(3).to_dict(),
++                                  bias_by_p=pc.groupby("p")[f"pub{j}_bias"].median().round(3).to_dict())
++    tp = os.path.join(d, "target.csv")
++    if os.path.exists(tp):
++        t = pd.read_csv(tp)
++        pc = pc.merge(t, on=KEYS, how="left", suffixes=("", "_t"))
++        pc["z_abs"] = -pc["a"] / pc["sigma_null"]
++        pc["z_emis_flip"] = -pc["a_emission_flip"] / pc["sigma_null"]
++        # empirical p
++        pe = []
++        for _, r in pc.iterrows():
++            g = nul
++            for k in KEYS:
++                g = g[g[k] == r[k]]
++            pe.append((np.sum(g["a"].values <= r["a"]) + 1) / (len(g) + 1))
++        pc["p_emp"] = pe
++        ok = pc[pc.passes_controls]
++        z = ok["z_abs"].values
++        frac3 = float(np.mean(z >= 3)) if len(z) else np.nan
++        verdict = ("ROBUST DETECTION" if frac3 >= 0.9 and np.median(z) >= 4 else
++                   "PROCESSING-DEPENDENT" if frac3 >= 0.1 else "NOT DETECTED")
++        summ.update(n_used=len(z), frac_z_ge3=frac3, median_z=float(np.median(z)),
++                    z_p05=float(np.percentile(z, 5)), z_p95=float(np.percentile(z, 95)),
++                    z_min=float(z.min()), z_max=float(z.max()), verdict=verdict,
++                    median_z_by_p=ok.groupby("p").z_abs.median().round(2).to_dict(),
++                    frac_ge3_by_p=ok.groupby("p").z_abs.apply(lambda x: float(np.mean(x >= 3))).round(3).to_dict(),
++                    median_z_by_so2=ok.groupby("so2").z_abs.median().round(2).to_dict(),
++                    median_z_by_mode=ok.groupby("mode").z_abs.median().round(2).to_dict(),
++                    median_z_by_fwhm=ok.groupby("fwhm").z_abs.median().round(2).to_dict(),
++                    median_z_by_wfrac=ok.groupby("wfrac").z_abs.median().round(2).to_dict(),
++                    median_z_by_ripple=ok.groupby("ripple").z_abs.median().round(2).to_dict(),
++                    median_z_by_coadd=ok.groupby("coadd").z_abs.median().round(2).to_dict(),
++                    median_depth=float(np.median(ok["a"])),
++                    median_emission_flip_z=float(np.median(ok["z_emis_flip"])),
++                    min_p_emp=float(ok.p_emp.min()), median_p_emp=float(ok.p_emp.median()))
++        # upper limit (FREEZE 6): smallest k with completeness >= 0.95, x sigma_null, median over configs
++        ul = []
++        for _, r in ok.iterrows():
++            ks = [kk for kk in [1, 2, 3, 4, 5, 7, 10] if r.get(f"compl_k{kk}", 0) >= 0.95]
++            ul.append(min(ks) * r["sigma_null"] if ks else np.nan)
++        summ["depth_ul95_median"] = float(np.nanmedian(ul)) if len(ul) else np.nan
++    pc.to_csv(os.path.join(d, "per_config.csv"), index=False)
++    json.dump(summ, open(os.path.join(d, "summary.json"), "w"), indent=1, default=str)
++    print(json.dumps(summ, indent=1, default=str))
++
++
++if __name__ == "__main__":
++    main(sys.argv[1])
+diff --git a/alien_venus_ph3_1213/scripts/casasiteconfig.py b/alien_venus_ph3_1213/scripts/casasiteconfig.py
+new file mode 100644
+index 0000000000..dca2ae66ba
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/casasiteconfig.py
+@@ -0,0 +1,4 @@
++measurespath = "<workdir>/alien_venus_ph3_1213/.casa-data"
++measures_auto_update = True
++data_auto_update = True
++logfile = "<workdir>/alien_venus_ph3_1213/.casa-logs/casa.log"
+diff --git a/alien_venus_ph3_1213/scripts/get_catalog.py b/alien_venus_ph3_1213/scripts/get_catalog.py
+new file mode 100644
+index 0000000000..724a8cd230
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/get_catalog.py
+@@ -0,0 +1,18 @@
++"""Fetch catalog lines 265.5-268.5 GHz for PH3, SO2, SO, HDO, H2O, CO, OCS, 34SO2, SO2 v2=1 from JPL/CDMS."""
++import astropy.units as u
++from astroquery.jplspec import JPLSpec
++from astroquery.linelists.cdms import CDMS
++import sys
++lo,hi=265.0*u.GHz,268.6*u.GHz
++out=open('catalog/lines_265_268.tsv','w'); out.write('source\tspecies\tfreq_MHz\terr_MHz\tlgint\tElow_cm\tqn\n')
++for mol in ['PH3','SO2','SO','HDO','H2O','CO','OCS','34SO2','SO2 v2=1','33SO2','SO18O','HCl','H2S']:
++    for name,svc in [('JPL',JPLSpec),('CDMS',CDMS)]:
++        try:
++            t=svc.query_lines(lo,hi,molecule=mol if name=='JPL' else mol,get_query_payload=False)
++        except Exception as e:
++            print(name,mol,'ERR',str(e)[:80]); continue
++        if t is None or len(t)==0: print(name,mol,0); continue
++        print(name,mol,len(t))
++        for r in t:
++            qn=' '.join(str(r[c]) for c in t.colnames if c.startswith('QN') or c in ('Ju','Ku','vu','Jl','Kl','vl'))
++            out.write(f"{name}\t{r['name'] if 'name' in t.colnames else mol}\t{r['FREQ']}\t{r['ERR']}\t{r['LGINT']}\t{r['ELO']}\t{qn}\n")
+diff --git a/alien_venus_ph3_1213/scripts/hds4.py b/alien_venus_ph3_1213/scripts/hds4.py
+new file mode 100644
+index 0000000000..895c666daf
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/hds4.py
+@@ -0,0 +1,198 @@
++"""Minimal pure-Python, read-only reader for Starlink HDS version 3/4 container files (.sdf).
++
++Written from the on-disk layout in the Starlink HDS-v4 C sources (rec1_unpack_rcl.c,
++rec_locate_data.c, dat1_unpack_crv.c, dat1_unpack_srv.c, dat1_unpack_odl.c,
++dat1_unpack_type.c). No Starlink installation needed. HDS v5 files are HDF5 (use h5py).
++
++Layout summary
++  * File = 512-byte blocks, block N at byte (N-1)*512. Block 1 = Header Control Block
++    (stamp 'SDS' = 5456979, byte 3 = file version 3 or 4).
++  * Logical record blocks: 2-byte chip bitmap + 15 chips x 34 bytes. A record ID (RID) is
++    (block, chip). A record = Record Control Label (19 bytes extended / 10 old) +
++    static domain (slen bytes) + dynamic domain (dlen bytes). If the RCL 'chain' flag is
++    set, the dynamic domain holds an 8/4-byte block number of a contiguous frame instead.
++  * Record classes: 1 container, 2 structure, 3 component, 4 primitive.
++      container (block 2 chip 0): dynamic domain = one CRV element (top name + RID)
++      structure/primitive: static domain = ODL (15-char type, 1-byte naxes, dims 4 or 8 bytes)
++      structure: dynamic = SRV vector, one RID per cell, each pointing to a component record
++      component: static = ncomp (4 bytes) ; dynamic = CRV vector (15-char name + RID)
++      primitive: dynamic = raw data, encoded per the packed type '__' + len + dtype + fmt + order.
++"""
++import mmap
++import numpy as np
++
++SZBLK, SZCBM, SZCHIP = 512, 2, 34
++STAMP = 5456979
++_DT = {0: "i1", 1: "S", 2: "f8", 3: "i4", 4: "i4", 5: "f4", 6: "u1", 7: "u2", 8: "i2", 9: "i8"}
++_TNAME = {0: "_BYTE", 1: "_CHAR", 2: "_DOUBLE", 3: "_INTEGER", 4: "_LOGICAL", 5: "_REAL",
++          6: "_UBYTE", 7: "_UWORD", 8: "_WORD", 9: "_INT64"}
++
++
++def _le(b):
++    return int.from_bytes(bytes(b), "little")
++
++
++class HDSFile:
++    def __init__(self, path):
++        self._f = open(path, "rb")
++        self.buf = mmap.mmap(self._f.fileno(), 0, access=mmap.ACCESS_READ)
++        h = self.buf[0:SZBLK]
++        if _le(h[0:3]) != STAMP:
++            raise ValueError("not an HDS v3/v4 file (HDS v5 files are HDF5)")
++        self.version = h[3]
++        self.ext = self.version >= 4
++        # container record at (2,0): dynamic domain = one CRV element (name + RID of top object)
++        e = self.dynamic((2, 0))
++        nm = bytes(e[0:15]).rstrip(b" \x00").decode("ascii")
++        rid = (_le(e[16:23]), e[23]) if self.ext else \
++            (((e[18] & 0xF) << 16) | (e[17] << 8) | e[16], (e[18] >> 4) & 0xF)
++        self.top = HDSObject(self, rid, nm)
++
++    def close(self):
++        self.buf.close(); self._f.close()
++
++    def __enter__(self):
++        return self
++
++    def __exit__(self, *a):
++        self.close()
++
++    # record layer -------------------------------------------------------
++    def rcl(self, rid):
++        bloc, chip = rid
++        off = (bloc - 1) * SZBLK + SZCBM + chip * SZCHIP
++        p = self.buf[off:off + 19]
++        r = dict(active=p[3] & 1, extended=(p[3] >> 3) & 1, size=p[4] & 0xF,
++                 cls=(p[4] >> 4) & 7, chain=(p[4] >> 7) & 1, slen=p[5])
++        if r["extended"]:
++            r["dlen"] = _le(p[6:14])
++            r["parent"] = ((p[1] << 8 | p[0]) | (_le(p[14:19]) << 16), p[2] & 0xF)
++            r["szrcl"] = 19
++        else:
++            r["dlen"] = _le(p[6:10])
++            r["parent"] = (((p[2] & 0xF) << 16) | (p[1] << 8) | p[0], (p[2] >> 4) & 0xF)
++            r["szrcl"] = 10
++        r["sdom"] = off + r["szrcl"]
++        r["ddom"] = r["sdom"] + r["slen"]
++        return r
++
++    def static(self, rid):
++        r = self.rcl(rid)
++        return self.buf[r["sdom"]:r["sdom"] + r["slen"]]
++
++    def dyn_offset(self, rid):
++        """(byte offset in file, length) of a record's dynamic domain."""
++        r = self.rcl(rid)
++        if not r["chain"]:
++            return r["ddom"], r["dlen"]
++        n = 8 if r["extended"] else 4
++        bloc = _le(self.buf[r["ddom"]:r["ddom"] + n])
++        return (bloc - 1) * SZBLK, r["dlen"]
++
++    def dynamic(self, rid):
++        o, n = self.dyn_offset(rid)
++        return self.buf[o:o + n]
++
++    def srv(self, b, i):
++        if self.ext:
++            e = b[8 * i:8 * i + 8]
++            return (_le(e[0:7]), e[7])
++        e = b[4 * i:4 * i + 4]
++        return (((e[2] & 0xF) << 16) | (e[1] << 8) | e[0], (e[2] >> 4) & 0xF)
++
++
++class HDSObject:
++    def __init__(self, f, rid, name):
++        self.f, self.rid, self.name = f, rid, name
++        r = f.rcl(rid)
++        self.cls = r["cls"]
++        if self.cls in (2, 4):
++            s = f.static(rid)
++            self._ptype = bytes(s[0:15])
++            naxes = s[15]
++            dsz = (len(s) - 16) // naxes if naxes else 4
++            self.shape = tuple(_le(s[16 + i * dsz:16 + (i + 1) * dsz]) for i in range(naxes))
++            self.is_struct = self._ptype[0:1] != b"_"
++            self.type = self._decode_type()
++
++    def _decode_type(self):
++        t = self._ptype
++        if self.is_struct:
++            return t.rstrip(b" \x00").decode("ascii", "replace")
++        if t[1:2] == b"_":  # packed: '__' len(2) dtype fmt order
++            self._len = t[2] | (t[3] << 8)
++            self._dtype, self._fmt, self._order = t[4], t[5], t[6]
++            if self._fmt in (0x20, 0x30):
++                raise NotImplementedError("VAX float format")
++            return _TNAME[self._dtype] + (f"*{self._len}" if self._dtype == 1 else "")
++        raise NotImplementedError("old-style primitive type " + repr(t))
++
++    # navigation ---------------------------------------------------------
++    def _cells(self):
++        """Component records of a structure (one per cell)."""
++        return [self.f.srv(self.f.dynamic(self.rid), i) for i in range(int(np.prod(self.shape or (1,))))]
++
++    def components(self, cell=0):
++        if not self.is_struct:
++            raise TypeError("primitive has no components")
++        crid = self._cells()[cell]
++        if crid == (0, 0):
++            return {}
++        ncomp = _le(self.f.static(crid)[0:4])
++        crv = self.f.dynamic(crid)
++        sz = 24 if self.f.ext else 20
++        out = {}
++        for i in range(ncomp):
++            e = crv[i * sz:(i + 1) * sz]
++            nm = bytes(e[0:15]).rstrip(b" \x00").decode("ascii")
++            if self.f.ext:
++                rid = (_le(e[16:23]), e[23])
++            else:
++                rid = (((e[18] & 0xF) << 16) | (e[17] << 8) | e[16], (e[18] >> 4) & 0xF)
++            out[nm] = HDSObject(self.f, rid, nm)
++        return out
++
++    def __getitem__(self, path):
++        o = self
++        for part in path.strip(".").split("."):
++            cell = 0
++            if "(" in part:
++                part, idx = part.rstrip(")").split("(")
++                cell = int(idx) - 1
++            o = o.components(cell)[part.upper()]
++        return o
++
++    def keys(self):
++        return list(self.components().keys())
++
++    def data(self, mmap_ok=True):
++        """Primitive value as numpy array, Fortran dims reversed to C order."""
++        if self.is_struct:
++            raise TypeError("structure")
++        off, n = self.f.dyn_offset(self.rid)
++        nel = int(np.prod(self.shape)) if self.shape else 1
++        bo = "<" if self._order == 1 else ">"
++        if self._dtype == 1:
++            dt = np.dtype(f"S{self._len}")
++        else:
++            dt = np.dtype(bo + _DT[self._dtype])
++        a = np.frombuffer(self.f.buf, dtype=dt, count=nel, offset=off)
++        if not mmap_ok:
++            a = a.copy()
++        if self._dtype == 4:
++            a = (a & 1).astype(bool)
++        return a.reshape(self.shape[::-1]) if self.shape else a[0]
++
++    def tree(self, indent=0, maxdepth=6, out=None):
++        out = [] if out is None else out
++        pad = "  " * indent
++        nm = self.name or "<top>"
++        out.append(f"{pad}{nm} <{self.type}> {list(self.shape)}")
++        if self.is_struct and indent < maxdepth:
++            ncell = int(np.prod(self.shape or (1,)))
++            for c in range(min(ncell, 1)):
++                for ch in self.components(c).values():
++                    ch.tree(indent + 1, maxdepth, out)
++            if ncell > 1:
++                out.append(f"{pad}  ... ({ncell} cells, showing cell 1)")
++        return out
+diff --git a/alien_venus_ph3_1213/scripts/jcmt_artifacts.py b/alien_venus_ph3_1213/scripts/jcmt_artifacts.py
+new file mode 100644
+index 0000000000..e373c90596
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/jcmt_artifacts.py
+@@ -0,0 +1,13 @@
++"""List CAOM2 artifacts for JCMT proposal S16BP007 (all targets), save to data/jcmt/artifacts_query.csv."""
++import sys, pyvo
++TAP = "https://ws.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/argus"
++Q = """
++SELECT o.observationID, o.target_name, o.instrument_name, o.intent, p.productID, p.calibrationLevel,
++       p.time_bounds_lower, p.dataRelease, a.uri, a.productType, a.contentType, a.contentLength, a.contentChecksum
++FROM caom2.Observation o JOIN caom2.Plane p ON o.obsID = p.obsID JOIN caom2.Artifact a ON a.planeID = p.planeID
++WHERE o.collection = 'JCMT' AND o.proposal_id = 'S16BP007'
++ORDER BY p.time_bounds_lower, a.uri
++"""
++t = pyvo.dal.TAPService(TAP).search(Q, maxrec=20000).to_table()
++t.write(sys.argv[1], format="csv", overwrite=True)
++print(len(t), "artifacts")
+diff --git a/alien_venus_ph3_1213/scripts/jcmt_download.py b/alien_venus_ph3_1213/scripts/jcmt_download.py
+new file mode 100644
+index 0000000000..c442814879
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/jcmt_download.py
+@@ -0,0 +1,49 @@
++"""Download JCMT S16BP007 artifacts listed in data/jcmt/artifacts_query.csv.
++
++June 2017 (MJD 57913-57921) -> data/jcmt/raw (raw .sdf) and data/jcmt/products (reduced/rsp FITS).
++April/May 2017 (same project, same setup) -> data/jcmt/extra_2017AprMay/{raw,products}.
++Preview/thumbnail PNGs are deliberately NOT downloaded (they plot the blinded PH3 window).
++Verifies MD5 against CAOM contentChecksum; writes data/jcmt/MANIFEST.tsv.
++"""
++import csv, hashlib, os, sys, time
++import requests
++from astropy.table import Table
++
++ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "jcmt"))
++BASE = "https://ws.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/raven/files/"
++t = Table.read(os.path.join(ROOT, "artifacts_query.csv"))
++seen, rows = set(), []
++for r in t:
++    uri = str(r["uri"])
++    if uri in seen or str(r["productType"]) in ("preview", "thumbnail"):
++        continue
++    seen.add(uri)
++    fn = uri.split("/")[-1]
++    june = 57913 <= float(r["time_bounds_lower"]) < 57921
++    sub = "" if june else "extra_2017AprMay"
++    kind = "raw" if fn.endswith(".sdf") else "products"
++    dest = os.path.join(ROOT, sub, kind, fn)
++    os.makedirs(os.path.dirname(dest), exist_ok=True)
++    url = BASE + uri
++    want = str(r["contentChecksum"]).replace("md5:", "")
++    if not (os.path.exists(dest) and hashlib.md5(open(dest, "rb").read()).hexdigest() == want):
++        for attempt in range(4):
++            try:
++                with requests.get(url, stream=True, timeout=120) as resp:
++                    resp.raise_for_status()
++                    with open(dest + ".part", "wb") as f:
++                        for chunk in resp.iter_content(1 << 20):
++                            f.write(chunk)
++                os.replace(dest + ".part", dest)
++                break
++            except Exception as e:
++                print("retry", fn, e, file=sys.stderr); time.sleep(5)
++    md5 = hashlib.md5(open(dest, "rb").read()).hexdigest()
++    rows.append(dict(relpath=os.path.relpath(dest, ROOT), size_bytes=os.path.getsize(dest), md5=md5,
++                     md5_ok=(md5 == want), observationID=r["observationID"], productID=r["productID"],
++                     productType=r["productType"], mjd_start=r["time_bounds_lower"], uri=uri, url=url))
++    print(rows[-1]["relpath"], rows[-1]["size_bytes"], rows[-1]["md5_ok"])
++rows.sort(key=lambda d: d["relpath"])
++with open(os.path.join(ROOT, "MANIFEST.tsv"), "w", newline="") as f:
++    w = csv.DictWriter(f, fieldnames=list(rows[0]), delimiter="\t"); w.writeheader(); w.writerows(rows)
++print(len(rows), "files;", sum(r["size_bytes"] for r in rows) / 1e6, "MB; all md5 ok:", all(r["md5_ok"] for r in rows))
+diff --git a/alien_venus_ph3_1213/scripts/jcmt_query.py b/alien_venus_ph3_1213/scripts/jcmt_query.py
+new file mode 100644
+index 0000000000..f8468de9e4
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/jcmt_query.py
+@@ -0,0 +1,16 @@
++"""Query CADC CAOM2 TAP for JCMT Venus observations in June 2017 near 266.9 GHz."""
++import sys, pyvo
++TAP = "https://ws.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/argus"
++svc = pyvo.dal.TAPService(TAP)
++q = sys.argv[1] if len(sys.argv) > 1 else """
++SELECT o.observationID, o.proposal_id, o.target_name, o.instrument_name, o.type, o.intent,
++       p.productID, p.calibrationLevel, p.dataProductType, p.time_bounds_lower, p.time_exposure,
++       p.energy_bounds_lower, p.energy_bounds_upper, p.energy_restwav, p.dataRelease, p.publisherID
++FROM caom2.Observation o JOIN caom2.Plane p ON o.obsID = p.obsID
++WHERE o.collection = 'JCMT' AND lower(o.target_name) LIKE '%venus%'
++  AND p.time_bounds_lower BETWEEN 57900 AND 57950
++ORDER BY p.time_bounds_lower
++"""
++r = svc.search(q, maxrec=5000).to_table()
++import astropy
++r.write(sys.stdout, format="ascii.fixed_width", delimiter="|") if len(r) < 400 else print(len(r))
+diff --git a/alien_venus_ph3_1213/scripts/ph3pipe.py b/alien_venus_ph3_1213/scripts/ph3pipe.py
+new file mode 100644
+index 0000000000..909acbca89
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/ph3pipe.py
+@@ -0,0 +1,129 @@
++"""Frozen pipeline family for the Venus PH3 reanalysis (see FREEZE.md).
++
++All functions work on a spectrum given as velocity (km/s, relative to a test position, in the Venus
++frame) and flux y (any units; normalised internally by the fitted polynomial continuum).
++"""
++from __future__ import annotations
++import itertools
++import numpy as np
++from numpy.polynomial import legendre as L
++
++C_KMS = 299792.458
++F_PH3 = 266944.5136  # MHz, CDMS 034501
++F_SO2 = 266943.3234  # MHz, JPL 64002 30(9,21)-31(8,24)
++V_SO2 = (F_PH3 - F_SO2) / F_PH3 * C_KMS  # +1.337 km/s
++
++ORDERS = [1, 2, 3, 4, 5, 6, 8, 10, 12]
++WFRAC = [0.2, 0.35, 0.5]
++MODES = ["joint", "masked"]
++FWHMS = [2.0, 4.0, 8.0]
++RIPPLE = [False, True]
++SO2 = [False, True]
++
++
++def gauss(v, v0, fwhm):
++    s = fwhm / 2.3548200450309493
++    return np.exp(-0.5 * ((v - v0) / s) ** 2)
++
++
++def ripple_period(v, r, mask, nper=400):
++    """Top Lomb-Scargle peak of residual r over periods 20-500 km/s (capped at 0.9 x span),
++    ignoring masked channels. Vectorised classic periodogram on a log-spaced period grid."""
++    vv, rr = v[~mask], r[~mask] - np.mean(r[~mask])
++    span = vv.max() - vv.min()
++    pmax = min(500.0, 0.9 * span)
++    if pmax <= 20.0:
++        return None
++    per = np.geomspace(20.0, pmax, nper)
++    ph = 2 * np.pi * vv[None, :] / per[:, None]
++    c, s_ = np.cos(ph), np.sin(ph)
++    pw = (c @ rr) ** 2 / np.sum(c * c, 1) + (s_ @ rr) ** 2 / np.sum(s_ * s_, 1)
++    return float(per[np.argmax(pw)])
++
++
++def _wls(A, y, w):
++    sw = np.sqrt(w)
++    Aw = A * sw[:, None]
++    coef, *_ = np.linalg.lstsq(Aw, y * sw, rcond=None)
++    resid = y - A @ coef
++    dof = max(len(y) - A.shape[1], 1)
++    s2 = np.sum(w * resid ** 2) / dof
++    cov = np.linalg.pinv(Aw.T @ Aw) * s2
++    return coef, cov
++
++
++def fit_one(v, y, p, mode, fwhm, ripple, so2, w=None, period=None):
++    """Return (a, a_formal_err, s, period) for one configuration on one window.
++
++    v: velocities relative to the test position (km/s); y: flux. w: optional weights (1/sigma^2).
++    The continuum P is the order-p polynomial (fitted with |v| < 1.5 FWHM masked); the model is
++    fitted to y/P - 1 (normalised units). Two passes: the baseline found in pass 1 is folded into P.
++    period: ripple period to reuse (else found from the data, |v| < 10 km/s masked).
++    """
++    v = np.asarray(v, float); y = np.asarray(y, float)
++    ok = np.isfinite(y)
++    v, y = v[ok], y[ok]
++    w = np.ones_like(y) if w is None else np.asarray(w, float)[ok]
++    x = (v - v.min()) / (v.max() - v.min()) * 2 - 1
++    V = L.legvander(x, p)
++    core = np.abs(v) < 1.5 * fwhm
++    cP, _ = _wls(V[~core], y[~core], w[~core])
++    P = V @ cP
++    lin = [gauss(v, 0.0, fwhm)]
++    if so2:
++        lin.append(gauss(v, V_SO2, fwhm))
++    lin = np.vstack(lin).T
++    for it in range(2):
++        yn = y / P - 1.0
++        cols = V
++        if ripple:
++            if period is None:
++                m10 = np.abs(v) < 10.0
++                cr, _ = _wls(V[~m10], yn[~m10], w[~m10])
++                period = ripple_period(v, yn - V @ cr, m10)
++            if period is not None:
++                cols = np.hstack([V, np.sin(2 * np.pi * v / period)[:, None],
++                                  np.cos(2 * np.pi * v / period)[:, None]])
++        nb = cols.shape[1]
++        if mode == "joint":
++            coef, cov = _wls(np.hstack([cols, lin]), yn, w)
++            a, ea = coef[nb], np.sqrt(cov[nb, nb])
++            s = coef[nb + 1] if so2 else np.nan
++            base = cols @ coef[:nb]
++        else:  # masked
++            cb, _ = _wls(cols[~core], yn[~core], w[~core])
++            base = cols @ cb
++            coef, cov = _wls(lin, yn - base, w)
++            a, ea = coef[0], np.sqrt(cov[0, 0])
++            s = coef[1] if so2 else np.nan
++        P = P * (1.0 + base)
++    return float(a), float(ea), float(s), period
++
++
++def configs(apply_coadd=False):
++    for p, wf, m, fw, rp, so in itertools.product(ORDERS, WFRAC, MODES, FWHMS, RIPPLE, SO2):
++        yield dict(p=p, wfrac=wf, mode=m, fwhm=fw, ripple=rp, so2=so)
++
++
++def window(v_all, y_all, v0, W, w_all=None):
++    sel = np.abs(v_all - v0) <= W
++    return v_all[sel] - v0, y_all[sel], (None if w_all is None else w_all[sel])
++
++
++def null_centres(v_all, W, W_step, exclude_v, excl_half):
++    """Line-free test positions: windows fully inside the band, not overlapping masked lines.
++    exclude_v: velocities (same frame as v_all) of lines to avoid; excl_half: their half-widths.
++    A window centre c is allowed if |c - e| > W + h for the PH3 position and > h + 1.5*fwhm_max
++    is handled by caller via excl_half."""
++    lo, hi = v_all.min() + W, v_all.max() - W
++    cs = np.arange(lo, hi + 1e-9, W_step)
++    keep = []
++    for c in cs:
++        good = True
++        for e, h in zip(exclude_v, excl_half):
++            if abs(c - e) < h:
++                good = False
++                break
++        if good:
++            keep.append(c)
++    return np.array(keep)
+diff --git a/alien_venus_ph3_1213/scripts/prep_alma.py b/alien_venus_ph3_1213/scripts/prep_alma.py
+new file mode 100644
+index 0000000000..c64e4f1752
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/prep_alma.py
+@@ -0,0 +1,67 @@
++"""ALMA 2018.A.00023.S product-cube prep (FREEZE.md 'ALMA preprocessing').
++Cubes are continuum-subtracted (first order, pipeline) in the Venus (SOURCE) frame. For each spatial
++mask M: y(nu) = sum_M cube(nu)/Abeam_pix(nu) + sum_M cont/Abeam_pix(cont)  [Jy], i.e. the continuum
++is restored before the line-to-continuum normalisation. Channel-by-channel memmap reads (<0.5 GB).
++Masks: 'disk' = geometric Venus disk (Horizons angular diameter, ALMA site, DATE-OBS), centred on
++the phase centre; 'cont50' = continuum image > 50% of its peak.
++Writes data/alma/alma_<spwset>_<mask>.npz. Prints no data values."""
++import glob, os
++import numpy as np
++from astropy.io import fits
++from astropy.time import Time
++from astroquery.jplhorizons import Horizons
++ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
++PD = os.path.join(ROOT, 'data/alma/product')
++
++def beam_pix(bmaj_deg, bmin_deg, cdelt_deg):
++    return np.pi / (4 * np.log(2)) * bmaj_deg * bmin_deg / cdelt_deg ** 2
++
++cont_f = glob.glob(os.path.join(PD, '*cont.I.manual.pbcor.fits'))[0]
++hc = fits.getheader(cont_f)
++cont = fits.getdata(cont_f, memmap=True)[0, 0].astype(float)
++cd = abs(hc['CDELT2'])
++ny, nx = cont.shape
++yy, xx = np.mgrid[:ny, :nx]
++x0, y0 = hc['CRPIX1'] - 1, hc['CRPIX2'] - 1
++t = Time(hc['DATE-OBS'])
++eph = Horizons(id='299', location={'lon': -67.7548, 'lat': -23.0293, 'elevation': 5.05}, epochs=[t.jd]).ephemerides()
++diam_arcsec = float(eph['ang_width'][0])
++r_pix = diam_arcsec / 2 / 3600 / cd
++masks = {'disk': (xx - x0) ** 2 + (yy - y0) ** 2 <= r_pix ** 2,
++         'cont50': np.nan_to_num(cont) > 0.5 * np.nanmax(cont)}
++Ac = beam_pix(hc['BMAJ'], hc['BMIN'], cd)
++info = open(os.path.join(ROOT, 'data/alma/prep_info.txt'), 'w')
++info.write(f'DATE-OBS {hc["DATE-OBS"]} Venus diameter {diam_arcsec:.3f} arcsec = {2*r_pix:.1f} px; '
++           f'disk px {masks["disk"].sum()} cont50 px {masks["cont50"].sum()}\n')
++
++def cube_spec(fn, mask):
++    hd = fits.open(fn, memmap=True)
++    h = hd[0].header; data = hd[0].data
++    beams = hd['BEAMS'].data
++    n = h['NAXIS3']
++    f = h['CRVAL3'] + (np.arange(n) + 1 - h['CRPIX3']) * h['CDELT3']
++    bmaj = np.asarray(beams['BMAJ'], float) / 3600; bmin = np.asarray(beams['BMIN'], float) / 3600
++    if len(bmaj) == 1:
++        bmaj = np.repeat(bmaj, n); bmin = np.repeat(bmin, n)
++    s = np.empty(n)
++    for k in range(n):
++        plane = np.asarray(data[0, k], float)
++        s[k] = np.nansum(plane[mask]) / beam_pix(bmaj[k], bmin[k], cd)
++    hd.close()
++    return f / 1e6, s
++
++sets = {'narrow': ['spw25_45_65', 'spw27_47_67'], 'wide29': ['spw29_49_69'], 'wide31': ['spw31_51_71']}
++for mname, M in masks.items():
++    Sc = np.nansum(cont[M]) / Ac
++    info.write(f'{mname}: continuum {Sc:.3f} Jy (product image, all baselines)\n')
++    for sname, spws in sets.items():
++        F, S = [], []
++        for spw in spws:
++            fn = glob.glob(os.path.join(PD, f'*{spw}.cube.I.manual.pbcor.fits'))[0]
++            f, s = cube_spec(fn, M)
++            F.append(f); S.append(s + Sc)
++        F = np.concatenate(F); S = np.concatenate(S)
++        o = np.argsort(F)
++        np.savez(os.path.join(ROOT, f'data/alma/alma_{sname}_{mname}.npz'), freq_mhz=F[o], spec=S[o][None, :], wt=np.ones(1))
++info.close()
++print(open(os.path.join(ROOT, 'data/alma/prep_info.txt')).read())
+diff --git a/alien_venus_ph3_1213/scripts/prep_jcmt.py b/alien_venus_ph3_1213/scripts/prep_jcmt.py
+new file mode 100644
+index 0000000000..1fe08172bb
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/prep_jcmt.py
+@@ -0,0 +1,56 @@
++"""JCMT 2017 prep (FREEZE.md 'JCMT preprocessing'): normal observations only (14 spectra each),
++topocentric -> Venus frame using JPL Horizons range-rate at each spectrum's time, linear
++interpolation to a common Venus-frame grid, mean of each observation's spectra, 5% edge trim.
++Writes data/jcmt/jcmt_venus.npz (freq_mhz, spec[n_obs,n_chan], wt, obs) and
++data/jcmt/doppler.tsv (per-spectrum range-rate and where image-sideband lines land).
++Does not print or summarise data values."""
++import glob, os, sys
++import numpy as np
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++from read_jcmt import read_raw
++from astroquery.jplhorizons import Horizons
++ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
++C = 299792.458
++F_PH3 = 266944.5136
++JCMT = {'lon': 204.52234, 'lat': 19.82281, 'elevation': 4.092}
++IMAGE_LINES = {'SO2 9(3,7)-9(2,8)': 258942.1989, 'line 66004 259001.93': 259001.9306,
++               '34SO2? 66002 259022.53': 259022.5293, '46005 259179.80': 259179.8022}
++
++files = sorted(glob.glob(os.path.join(ROOT, 'data/jcmt/raw/a201706*.sdf')))
++rows, wts, names, dop = [], [], [], []
++grid = None
++for fn in files:
++    f, s, m = read_raw(fn)
++    if s.shape[0] != 14:
++        continue  # aborted observation (FREEZE: excluded)
++    mjd_utc = np.asarray(m['tcs_tai_mjd'], float) - 37.0 / 86400
++    eph = Horizons(id='299', location=JCMT, epochs=list(mjd_utc)).ephemerides(quantities='20')
++    rdot = np.asarray(eph['delta_rate'], float)  # km/s, + = receding
++    lo = m['lo_GHz'] * 1e3
++    fm = f * 1e3  # MHz topocentric, decreasing
++    specs = []
++    for k in range(s.shape[0]):
++        fr = fm * (1 + rdot[k] / C)
++        if grid is None:
++            grid = np.sort(fr)
++        o = np.argsort(fr)
++        specs.append(np.interp(grid, fr[o], s[k][o], left=np.nan, right=np.nan))
++        for nm, fi in IMAGE_LINES.items():
++            fprime = (2 * lo - fi * (1 - rdot[k] / C)) * (1 + rdot[k] / C)
++            dop.append((os.path.basename(fn), k, mjd_utc[k], rdot[k], nm, (F_PH3 - fprime) / F_PH3 * C))
++    rows.append(np.nanmean(specs, 0))
++    tsys = float(np.median(m['tsys_K']))
++    wts.append(float(np.sum(m['exposure_s'])) / tsys ** 2)
++    names.append(os.path.basename(fn))
++spec = np.array(rows)
++n = grid.size; e = int(0.05 * n)
++good = np.all(np.isfinite(spec), 0)
++keep = np.zeros(n, bool); keep[e:n - e] = True; keep &= good
++np.savez(os.path.join(ROOT, 'data/jcmt/jcmt_venus.npz'), freq_mhz=grid[keep], spec=spec[:, keep],
++         wt=np.array(wts), obs=np.array(names))
++with open(os.path.join(ROOT, 'data/jcmt/doppler.tsv'), 'w') as fo:
++    fo.write('file\tk\tmjd_utc\trdot_kms\timage_line\tv_rel_PH3_kms\n')
++    for r in dop:
++        fo.write('\t'.join(map(str, r)) + '\n')
++v = (F_PH3 - grid[keep]) / F_PH3 * C
++print('obs', len(names), 'chan', keep.sum(), 'v range rel PH3: %.1f..%.1f km/s' % (v.min(), v.max()))
+diff --git a/alien_venus_ph3_1213/scripts/read_jcmt.py b/alien_venus_ph3_1213/scripts/read_jcmt.py
+new file mode 100644
+index 0000000000..dd6c38793b
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/read_jcmt.py
+@@ -0,0 +1,175 @@
++"""Read JCMT ACSIS raw (.sdf, HDS v4) and archive-reduced (FITS) spectra without Starlink.
++
++    from read_jcmt import read_raw, read_product, blind_mask
++    freq_GHz, spectra, meta = read_raw("data/jcmt/raw/a20170616_00049_01_0001.sdf")
++    freq_GHz, spectra, meta = read_product("data/jcmt/products/jcmth20170616_00049_01_reduced001_obs_000.fits")
++
++read_raw   -> freq_GHz [n_chan] (TOPOCENTRIC, observed USB, decreasing with channel),
++              spectra [n_spectra, n_chan] float32 TA* (K), bad values -> NaN, meta dict.
++read_product -> freq_GHz [n_chan] (BARYCENTRIC per product header), spectra [1, n_chan], meta.
++
++BLIND RULE (pre-registration): nothing here prints or summarizes values inside
++266.90-266.99 GHz. Use blind_mask(freq) to exclude those channels from any statistic.
++
++CLI demo:  python -I scripts/read_jcmt.py FILE [FILE ...]   (shapes, axes, metadata only)
++"""
++import os
++import re
++import sys
++
++import numpy as np
++
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import hds4  # noqa: E402
++
++BLIND_LO, BLIND_HI = 266.90, 266.99  # GHz
++VAL_BADR = np.float32(-3.4028235e38)
++C = 299792458.0
++
++
++def blind_mask(freq_GHz):
++    """True for channels INSIDE the blinded PH3 window (exclude these)."""
++    f = np.asarray(freq_GHz)
++    return (f >= BLIND_LO) & (f <= BLIND_HI)
++
++
++def _ast_spectral_winmap(lines):
++    """Return (shift_Hz, scale_Hz) of the GRID->frequency WinMap for axis 1, plus frame attrs.
++
++    ACSIS raw WCS: FrameSet whose current Frame is CmpFrame(CmpFrame(DSBSpecFrame, SPACEINDEX),
++    TimeFrame); Map5 = CmpMap(CmpMap(WinMap[axis1 freq Hz; axis2 receptor], LutMap[time]),
++    MatrixMap(1e-9,...) ...). The WinMap Sft1/Scl1 give f_Hz = Sft1 + Scl1 * grid (grid=1..N),
++    then 1e-9 scaling to GHz; later SpecMap converts to the frame's System (VRAD) for display.
++    We check that structure rather than trusting it blindly.
++    """
++    txt = "\n".join(lines)
++    attrs = {}
++    m = re.search(r"Begin DSBSpecFrame(.*?)End DSBSpecFrame", txt, re.S)
++    if not m:
++        raise ValueError("no DSBSpecFrame in WCS")
++    for k, v in re.findall(r"^\s*(\w+) = (.+)$", m.group(1), re.M):
++        attrs[k] = v.strip().strip('"')
++    wm = re.search(r"Map5 =.*?Begin WinMap(.*?)End WinMap", txt, re.S)
++    if not wm:
++        raise ValueError("no WinMap in Map5")
++    w = dict(re.findall(r"^\s*(\w+) = (.+)$", wm.group(1), re.M))
++    if w.get("Nin", "").strip() not in ("2", "3"):  # 3 when the time axis is linear
++        raise ValueError("unexpected WinMap")
++    sft, scl = float(w["Sft1"]), float(w["Scl1"])
++    # sanity: the Hz->GHz MatrixMap must follow, and the SpecMap rest freq must equal RstFrq
++    if not re.search(r"M0 = 1e-09", txt):
++        raise ValueError("expected Hz->GHz MatrixMap not found")
++    sp = re.search(r'Spec1 = "FRTOVL"\s*\n\s*Spec1a = ([0-9.eE+-]+)', txt)
++    if not sp or abs(float(sp.group(1)) - float(attrs["RstFrq"])) > 1:
++        raise ValueError("SpecMap rest frequency mismatch")
++    return sft, scl, attrs
++
++
++def _fits_cards(obj):
++    out = {}
++    for c in obj.data():
++        s = c.decode("ascii", "replace")
++        if len(s) > 9 and s[8] == "=":
++            k = s[:8].strip()
++            v = s[10:].split(" /")[0].strip()
++            if v.startswith("'"):
++                v = v.strip("'").strip()
++            else:
++                try:
++                    v = float(v) if any(ch in v for ch in ".E") else int(v)
++                except ValueError:
++                    v = {"T": True, "F": False}.get(v, v)
++            out[k] = v
++    return out
++
++
++def read_raw(path):
++    f = hds4.HDSFile(path)
++    t = f.top
++    data = t["DATA_ARRAY.DATA"].data(mmap_ok=False)  # (n_time, n_receptor, n_chan)
++    f_ = data.astype(np.float32)
++    f_[f_ == VAL_BADR] = np.nan
++    nt, nrec, nchan = f_.shape
++    spectra = f_.reshape(nt * nrec, nchan)  # time-major, receptor-minor
++    wcs = [x.decode().rstrip() for x in t["WCS.DATA"].data()]
++    sft, scl, attrs = _ast_spectral_winmap(wcs)
++    grid = np.arange(1, nchan + 1, dtype=np.float64)
++    freq_GHz = (sft + scl * grid) * 1e-9
++    hdr = _fits_cards(t["MORE.FITS"])
++    st = t["MORE.JCMTSTATE"]
++    lo = float(hdr["LOFREQS"])
++    meta = dict(
++        file=os.path.basename(path), hds_version=f.version, raw_shape=data.shape,
++        n_time=nt, n_receptor=nrec, n_chan=nchan,
++        receptors=[r.decode().strip() for r in np.atleast_1d(t["MORE.ACSIS.RECEPTORS"].data())],
++        units=t["UNITS"].data().decode().strip(), temp_scale=hdr.get("TEMPSCAL"),
++        freq_frame=attrs.get("SoR"), axis_sideband=attrs.get("SideBn"),
++        dsb_centre_GHz=float(attrs["DSBCen"]) * 1e-9, ast_IF_GHz=float(attrs["IF"]) * 1e-9,
++        rest_freq_GHz=float(attrs["RstFrq"]) * 1e-9, src_vel=float(attrs.get("SrcVel", 0)),
++        src_vel_frame=attrs.get("SrcVRF"),
++        lo_GHz=lo, if_GHz=float(hdr["IFFREQ"]), obs_sb=hdr.get("OBS_SB"), sb_mode=hdr.get("SB_MODE"),
++        chan_width_Hz=scl, if_chan_spacing_Hz=hdr.get("IFCHANSP"),
++        bandwidth_MHz=abs(scl) * nchan / 1e6,
++        image_freq_GHz=2 * lo - freq_GHz,  # DSB image band folded onto the same channels
++        tsys_K=t["MORE.ACSIS.TSYS"].data(mmap_ok=False).copy(),   # (n_time, n_receptor)
++        trx_K=t["MORE.ACSIS.TRX"].data(mmap_ok=False).copy(),
++        exposure_s=st["ACS_EXPOSURE"].data(mmap_ok=False).copy(),
++        off_exposure_s=st["ACS_OFFEXPOSURE"].data(mmap_ok=False).copy(),
++        tcs_tai_mjd=st["TCS_TAI"].data(mmap_ok=False).copy(),
++        airmass=st["TCS_AIRMASS"].data(mmap_ok=False).copy(),
++        fe_lofreq_GHz=st["FE_LOFREQ"].data(mmap_ok=False).copy(),
++        fe_doppler=st["FE_DOPPLER"].data(mmap_ok=False).copy(),
++        header=hdr,
++    )
++    f.close()
++    return freq_GHz, spectra, meta
++
++
++def read_product(path):
++    from astropy.io import fits
++    with fits.open(path, memmap=False) as h:
++        hd = h[0].header
++        d = h[0].data.astype(np.float32)  # (n_chan, 1, 1)
++        var = h["VARIANCE"].data.astype(np.float32) if "VARIANCE" in h else None
++    n = hd["NAXIS3"]
++    pix = np.arange(1, n + 1, dtype=np.float64)
++    freq_GHz = hd["CRVAL3"] + (pix - hd["CRPIX3"]) * hd["CD3_3"]
++    spectra = d.reshape(n, -1).T
++    meta = {k: hd.get(k) for k in ("SPECSYS", "SSYSOBS", "VELOSYS", "VELOSYSA", "RESTFRQ", "IMAGFREQ",
++                                   "OBS_SB", "LOFREQS", "MEDTSYS", "INT_TIME", "EXP_TIME", "PRODUCT",
++                                   "ASN_TYPE", "OBSCNT", "BUNIT", "DATE-OBS", "MJD-OBS")}
++    meta.update(file=os.path.basename(path), n_chan=n, chan_width_Hz=hd["CD3_3"] * 1e9,
++                bandwidth_MHz=abs(hd["CD3_3"]) * n * 1e3,
++                variance=None if var is None else var.reshape(n, -1).T)
++    return freq_GHz, spectra, meta
++
++
++def _demo(path):
++    if path.endswith(".sdf"):
++        fr, sp, m = read_raw(path)
++    else:
++        fr, sp, m = read_product(path)
++    print(f"== {m['file']}")
++    print(f"  spectra shape {sp.shape}; freq {fr.min():.6f}-{fr.max():.6f} GHz "
++          f"(ch1={fr[0]:.6f}, chN={fr[-1]:.6f}); chan width {m['chan_width_Hz']:.3f} Hz; "
++          f"bandwidth {m['bandwidth_MHz']:.3f} MHz")
++    keep = ~blind_mask(fr)
++    print(f"  blinded channels excluded from stats: {int((~keep).sum())}")
++    x = sp[:, keep]
++    print(f"  line-free stats (blind window excluded): median {np.nanmedian(x):.4f}, "
++          f"robust std {1.4826*np.nanmedian(np.abs(x-np.nanmedian(x))):.4f}, NaN frac {np.isnan(x).mean():.4f}")
++    skip = {"header", "image_freq_GHz", "variance"}
++    for k, v in m.items():
++        if k in skip:
++            continue
++        if isinstance(v, np.ndarray) and v.size > 4:
++            v = f"array{v.shape} min={np.nanmin(v):.6g} max={np.nanmax(v):.6g}"
++        print(f"  {k}: {v}")
++    if "image_freq_GHz" in m:
++        im = m["image_freq_GHz"]
++        print(f"  image band: {im.min():.6f}-{im.max():.6f} GHz")
++
++
++if __name__ == "__main__":
++    for p in sys.argv[1:]:
++        _demo(p)
+diff --git a/alien_venus_ph3_1213/scripts/run_family.py b/alien_venus_ph3_1213/scripts/run_family.py
+new file mode 100644
+index 0000000000..0e546a0a45
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/run_family.py
+@@ -0,0 +1,226 @@
++"""Run the frozen pipeline family on one dataset (FREEZE.md sections 4-6).
++
++Input: an .npz with
++  freq_mhz : (n_chan,) rest-frame frequency axis in the Venus frame (MHz), ascending
++  spec     : (n_obs, n_chan) spectra (one row per observation/scan or a single coadd row)
++  wt       : (n_obs,) weights for coadding (1/sigma^2), optional
++Modes:
++  controls : null windows (C1), injections (C2), scramble (C3b). Never touches the PH3 window.
++  target   : PH3 position, all configurations; requires results/<tag>/CONTROLS_DONE.
++Output: results/<tag>/{nulls.csv, inject.csv, target.csv}
++"""
++from __future__ import annotations
++import argparse, csv, itertools, os, sys, time, zlib
++import numpy as np
++from multiprocessing import Pool
++
++sys.path.insert(0, os.path.dirname(__file__))
++import ph3pipe as P
++
++C = P.C_KMS
++KS = [1, 2, 3, 4, 5, 7, 10]
++N_INJ_POS = 12  # injection positions per (config, k), drawn from null centres
++
++
++def load(path):
++    d = np.load(path)
++    f = d["freq_mhz"]; s = np.atleast_2d(d["spec"])
++    wt = d["wt"] if "wt" in d.files else np.ones(s.shape[0])
++    v = (P.F_PH3 - f) / P.F_PH3 * C  # velocity of each channel relative to PH3 (km/s)
++    o = np.argsort(v)
++    return v[o], s[:, o], wt
++
++
++ISO_ABUND = {"65001": 0.0075, "66002": 0.042, "66004": 0.004}  # 33SO2, 34SO2, SO18O (terrestrial)
++
++
++def masked_lines_v():
++    """Velocities (relative to PH3) of catalog lines whose abundance-scaled JPL intensity
++    log10(I * isotopic abundance) > -5 (FREEZE 2). JPL isotopologue intensities are per molecule."""
++    out = []
++    here = os.path.dirname(__file__)
++    for line in open(os.path.join(here, "..", "catalog", "lines_265_268_jpl.txt")):
++        fname = line.split()[0]
++        rec = line[len(fname) + 1:]  # original JPL fixed-format record
++        f, lgint = float(rec[0:13]), float(rec[21:29])
++        tag = os.path.basename(fname)[1:7].lstrip("0")  # c064002.cat -> 64002
++        lgint += np.log10(ISO_ABUND.get(tag, 1.0))
++        if lgint > -5:
++            out.append((P.F_PH3 - f) / P.F_PH3 * C)
++    return np.array(sorted(set(np.round(out, 3))))
++
++
++def segments(v):
++    """Contiguous channel runs (split where the gap exceeds 5 median channel widths)."""
++    dv = np.diff(v)
++    br = np.where(dv > 5 * np.median(dv))[0]
++    edges = np.concatenate([[0], br + 1, [len(v)]])
++    return [(v[a], v[b - 1]) for a, b in zip(edges[:-1], edges[1:])]
++
++
++def wmax(v):
++    """Largest half-width that fits around PH3 inside PH3's own segment, minus a 5% guard, cap 300."""
++    for lo, hi in segments(v):
++        if lo <= 0 <= hi:
++            return min(300.0, min(-lo, hi) - 0.05 * (hi - lo))
++    raise ValueError("PH3 not inside any segment")
++
++
++def coadd_first(spec, wt):
++    return (spec * wt[:, None]).sum(0) / wt.sum()
++
++
++def measure(v, spec, wt, c0, cfg, W, coadd, inject=0.0):
++    """Depth a at test position c0 (velocity relative to PH3). inject: depth of a Gaussian
++    absorption (line-to-continuum) multiplied into every row at c0 with the config FWHM."""
++    sel = np.abs(v - c0) <= W
++    vv = v[sel] - c0
++    rows = spec[:, sel]
++    if inject:
++        rows = rows * (1.0 + inject * P.gauss(vv, 0.0, cfg["fwhm"]))[None, :]
++    if coadd == "first" or rows.shape[0] == 1:
++        y = coadd_first(rows, wt)
++        a, ea, s, _ = P.fit_one(vv, y, cfg["p"], cfg["mode"], cfg["fwhm"], cfg["ripple"], cfg["so2"])
++        return a, ea, s
++    As, Es, Ss = [], [], []
++    for r in rows:
++        a, ea, s, _ = P.fit_one(vv, r, cfg["p"], cfg["mode"], cfg["fwhm"], cfg["ripple"], cfg["so2"])
++        As.append(a); Es.append(ea); Ss.append(s)
++    As, Es, Ss = map(np.array, (As, Es, Ss))
++    w = wt / wt.sum()
++    return float(np.sum(w * As)), float(np.sqrt(np.sum(w ** 2 * Es ** 2))), float(np.sum(w * Ss))
++
++
++def all_cfgs(nobs):
++    coadds = ["first", "per_obs"] if nobs > 1 else ["first"]
++    for cfg in P.configs():
++        for co in coadds:
++            yield {**cfg, "coadd": co}
++
++
++G = {}
++
++
++def _init(path, pub=(), extra=(), rebin=1):
++    G["pub"] = list(pub)
++    v, spec, wt = load(path)
++    if rebin > 1:  # FREEZE: JCMT binned x8 (0.27 km/s) before fitting
++        n = (len(v) // rebin) * rebin
++        v = v[:n].reshape(-1, rebin).mean(1)
++        spec = spec[:, :n].reshape(spec.shape[0], -1, rebin).mean(2)
++    G["v"], G["spec"], G["wt"] = v, spec, wt
++    G["lines"] = np.concatenate([masked_lines_v(), np.asarray(extra, float)])
++    G["Wmax"] = wmax(G["v"])
++    G["segs"] = segments(G["v"])
++    G["dv"] = float(np.median(np.diff(G["v"])))
++
++
++NULL_STEP = 2.0   # km/s between null test positions
++PH3_CORE = 10.0   # km/s: channels with |v_PH3| < 10 are removed from every null window
++
++
++def null_centres(cfg):
++    """FREEZE 5: centres every 2 km/s inside each contiguous segment (window fully inside it),
++    > max(3 FWHM, 10) km/s from every masked line (PH3 included), window keeps >= 80% of its
++    channels after the PH3 core is removed."""
++    v, W = G["v"], cfg["wfrac"] * G["Wmax"]
++    exc = max(3 * cfg["fwhm"], 10.0)
++    keep = []
++    for lo, hi in G["segs"]:
++        for c in np.arange(lo + W, hi - W + 1e-9, NULL_STEP):
++            if abs(c) <= exc or np.any(np.abs(G["lines"] - c) <= exc):
++                continue
++            sel = (np.abs(v - c) <= W) & (np.abs(v) >= PH3_CORE)
++            if sel.sum() >= 0.8 * (2 * W / G["dv"]):
++                keep.append(c)
++    return np.array(keep), W
++
++
++def null_spec(spec, v):
++    out = spec.copy()
++    out[:, np.abs(v) < PH3_CORE] = np.nan
++    return out
++
++
++def controls_job(cfg):
++    v, spec, wt = G["v"], G["spec"], G["wt"]
++    cs, W = null_centres(cfg)
++    spec = null_spec(spec, v)
++    nulls = []
++    for c in cs:
++        a, ea, s = measure(v, spec, wt, c, cfg, W, cfg["coadd"])
++        nulls.append((c, a, ea, s))
++    out_inj = []
++    if len(cs) >= 20:
++        A = np.array([n[1] for n in nulls])
++        sig = 1.4826 * np.median(np.abs(A - np.median(A)))
++        rng = np.random.default_rng(zlib.crc32(repr(sorted(cfg.items())).encode()))  # deterministic
++        pos = rng.choice(cs, size=min(N_INJ_POS, len(cs)), replace=False)
++        base = {c: a for c, a, _, _ in nulls}
++        levels = [(k, -k * sig) for k in KS] + [(-1, d) for d in G.get("pub", [])]
++        for k, d in levels:
++            for c in pos:
++                a, ea, s = measure(v, spec, wt, c, cfg, W, cfg["coadd"], inject=d)
++                out_inj.append((k, d, c, a, a - base[c]))
++    return cfg, W, nulls, out_inj
++
++
++def target_job(cfg):
++    v, spec, wt = G["v"], G["spec"], G["wt"]
++    W = cfg["wfrac"] * G["Wmax"]
++    a, ea, s = measure(v, spec, wt, 0.0, cfg, W, cfg["coadd"])
++    a_em, _, _ = measure(v, -spec + 2 * np.nanmedian(spec), wt, 0.0, cfg, W, cfg["coadd"])
++    return cfg, W, a, ea, s, a_em
++
++
++KEYS = ["p", "wfrac", "mode", "fwhm", "ripple", "so2", "coadd"]
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("npz"); ap.add_argument("tag"); ap.add_argument("mode", choices=["controls", "target"])
++    ap.add_argument("--procs", type=int, default=2)
++    ap.add_argument("--pub", type=float, nargs="*", default=[], help="published depths to inject (k=-1 rows)")
++    ap.add_argument("--extra-lines", type=float, nargs="*", default=[], help="extra masked line velocities rel. PH3 (km/s)")
++    ap.add_argument("--rebin", type=int, default=1)
++    ap.add_argument("--limit", type=int, default=0, help="debug: only first N configs")
++    a = ap.parse_args()
++    outd = os.path.join(os.path.dirname(__file__), "..", "results", a.tag)
++    os.makedirs(outd, exist_ok=True)
++    _init(a.npz, a.pub, a.extra_lines, a.rebin)
++    cfgs = list(all_cfgs(G["spec"].shape[0]))
++    if a.limit:
++        cfgs = cfgs[: a.limit]
++    t0 = time.time()
++    if a.mode == "controls":
++        fn = open(os.path.join(outd, "nulls.csv"), "w", newline="")
++        fi = open(os.path.join(outd, "inject.csv"), "w", newline="")
++        wn, wi = csv.writer(fn), csv.writer(fi)
++        wn.writerow(KEYS + ["W", "centre", "a", "a_formal", "s"])
++        wi.writerow(KEYS + ["W", "k", "depth", "centre", "a", "a_minus_null"])
++        with Pool(a.procs, initializer=_init, initargs=(a.npz, a.pub, a.extra_lines, a.rebin)) as pool:
++            for i, (cfg, W, nulls, inj) in enumerate(pool.imap_unordered(controls_job, cfgs, chunksize=4)):
++                kv = [cfg[k] for k in KEYS]
++                for n in nulls:
++                    wn.writerow(kv + [round(W, 3), *n])
++                for r in inj:
++                    wi.writerow(kv + [round(W, 3), *r])
++                if i % 50 == 0:
++                    print(f"{i}/{len(cfgs)} {time.time()-t0:.0f}s", flush=True)
++        fn.close(); fi.close()
++        open(os.path.join(outd, "CONTROLS_DONE"), "w").write(time.ctime() + "\n")
++    else:
++        if not os.path.exists(os.path.join(outd, "CONTROLS_DONE")):
++            sys.exit("controls not done for this tag; refusing to read the PH3 window")
++        ft = open(os.path.join(outd, "target.csv"), "w", newline="")
++        wt_ = csv.writer(ft)
++        wt_.writerow(KEYS + ["W", "a", "a_formal", "s", "a_emission_flip"])
++        with Pool(a.procs, initializer=_init, initargs=(a.npz, a.pub, a.extra_lines, a.rebin)) as pool:
++            for cfg, W, aa, ea, s, aem in pool.imap_unordered(target_job, cfgs, chunksize=8):
++                wt_.writerow([cfg[k] for k in KEYS] + [round(W, 3), aa, ea, s, aem])
++        ft.close()
++    print("done", time.time() - t0)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/alien_venus_ph3_1213/tests/test_pipeline.py b/alien_venus_ph3_1213/tests/test_pipeline.py
+new file mode 100644
+index 0000000000..d6c12e975a
+--- /dev/null
++++ b/alien_venus_ph3_1213/tests/test_pipeline.py
+@@ -0,0 +1,93 @@
++"""Permanent tests: synthetic recovery, null calibration, and the blind gate. Run: .venv/bin/python -I tests/test_pipeline.py"""
++import os, sys, subprocess, numpy as np
++HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
++sys.path.insert(0, os.path.join(ROOT, 'scripts'))
++os.chdir(ROOT)
++import ph3pipe as P
++
++def synth(depth, nobs=3, seed=0, rip=0.003):
++    rng = np.random.default_rng(seed)
++    f = np.arange(P.F_PH3 - 250, P.F_PH3 + 250, 0.488)
++    v = (P.F_PH3 - f) / P.F_PH3 * P.C_KMS
++    x = v / v.max()
++    rows = []
++    for k in range(nobs):
++        cont = 1 + 0.02*x - 0.01*x**2 + rip*np.sin(2*np.pi*v/70 + k)
++        rows.append(cont * (1 + depth*P.gauss(v, 0, 4)) + 1e-3*rng.standard_normal(v.size))
++    return f, np.array(rows)
++
++def test_recovery():
++    f, s = synth(-4e-3)
++    v = (P.F_PH3 - f) / P.F_PH3 * P.C_KMS
++    for p in (2, 4, 12):  # p=1 underfits the curved synthetic continuum (bias ~25%), by design not tested
++        for mode in ('joint', 'masked'):
++            sel = np.abs(v) < 100
++            a = P.fit_one(v[sel], s.mean(0)[sel], p, mode, 4.0, True, True)[0]
++            assert abs(a/-4e-3 - 1) < 0.25, (p, mode, a)
++
++def test_so2_offset():
++    assert abs(P.V_SO2 - 1.337) < 0.002
++
++def test_gate_and_family():
++    f, s = synth(-4e-3, rip=0.0)  # gate test: smooth continuum so even p=1 configs are calibrated
++    npz = os.path.join(ROOT, 'results', '_test_synth.npz'); os.makedirs(os.path.dirname(npz), exist_ok=True)
++    np.savez(npz, freq_mhz=f, spec=s, wt=np.ones(len(s)))
++    tag = '_test_synth'
++    done = os.path.join(ROOT, 'results', tag, 'CONTROLS_DONE')
++    if os.path.exists(done): os.remove(done)
++    r = subprocess.run([sys.executable, os.path.join(ROOT,'scripts','run_family.py'), npz, tag, 'target', '--limit', '4'], capture_output=True, text=True)
++    assert r.returncode != 0 and 'refusing' in r.stderr, r.stderr
++    r = subprocess.run([sys.executable, os.path.join(ROOT,'scripts','run_family.py'), npz, tag, 'controls', '--limit', '8', '--procs', '2'], capture_output=True, text=True)
++    assert r.returncode == 0, r.stderr
++    r = subprocess.run([sys.executable, os.path.join(ROOT,'scripts','run_family.py'), npz, tag, 'target', '--limit', '8', '--procs', '2'], capture_output=True, text=True)
++    assert r.returncode == 0, r.stderr
++    import csv
++    nul = list(csv.DictReader(open(os.path.join(ROOT,'results',tag,'nulls.csv'))))
++    tgt = list(csv.DictReader(open(os.path.join(ROOT,'results',tag,'target.csv'))))
++    inj = list(csv.DictReader(open(os.path.join(ROOT,'results',tag,'inject.csv'))))
++    assert len(inj) > 0
++    key = lambda r: tuple(r[k] for k in ('p','wfrac','mode','fwhm','ripple','so2','coadd'))
++    for t in tgt:
++        A = np.array([float(n['a']) for n in nul if key(n) == key(t)])
++        sig = 1.4826*np.median(np.abs(A - np.median(A)))
++        z = -float(t['a'])/sig
++        assert len(A) >= 20 and z > 3, (key(t), len(A), z)
++
++
++def test_segments_and_nulls():
++    """Regression: Wmax must come from PH3's own segment; null windows never use the PH3 core."""
++    import run_family as R
++    f1 = np.arange(P.F_PH3 - 58, P.F_PH3 + 58, 0.49)      # narrow PH3 spw
++    f2 = np.arange(266103.0, 266219.0, 0.49)              # HDO spw, ~900 km/s away
++    f = np.concatenate([f2, f1]); s = np.ones((1, f.size))
++    npz = os.path.join(ROOT, 'results', '_test_seg.npz'); np.savez(npz, freq_mhz=f, spec=s, wt=np.ones(1))
++    R._init(npz)
++    assert 55 < R.G['Wmax'] < 62, R.G['Wmax']
++    assert len(R.G['segs']) == 2
++    cfg = dict(p=2, wfrac=0.2, mode='joint', fwhm=4.0, ripple=False, so2=False, coadd='first')
++    cs, W = R.null_centres(cfg)
++    assert np.all(np.abs(cs) > 10) and any(c > 500 for c in cs), cs
++    ns = R.null_spec(R.G['spec'], R.G['v'])
++    assert np.all(np.isnan(ns[:, np.abs(R.G['v']) < 10]))
++
++def test_injection_positions_deterministic():
++    """Regression: injection positions used Python hash() (randomised per process)."""
++    code = ("import sys;sys.path.insert(0,%r);import run_family as R,numpy as np,zlib;"
++            "cfg=dict(p=2,wfrac=0.2,mode='joint',fwhm=4.0,ripple=False,so2=False,coadd='first');"
++            "print(np.random.default_rng(zlib.crc32(repr(sorted(cfg.items())).encode())).integers(1e9))") % os.path.join(ROOT,'scripts')
++    outs = {subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, env={**os.environ, 'PYTHONHASHSEED': str(k)}).stdout for k in (1, 2)}
++    assert len(outs) == 1, outs
++    assert 'zlib.crc32' in open(os.path.join(ROOT, 'scripts', 'run_family.py')).read()
++
++def test_isotopologue_scaling():
++    """Regression: catalog tag parse failed, so 33SO2/SO18O lines (tiny abundance) were masked."""
++    import run_family as R
++    l = R.masked_lines_v()
++    assert np.any(np.abs(l - 1.337) < 0.01)        # main SO2 blend line kept
++    assert not np.any(np.abs(l + 37.43) < 0.05)    # SO18O (66004) dropped after abundance scaling
++    assert not np.any(np.abs(l + 20.6) < 0.1)      # 33SO2 group dropped
++
++if __name__ == '__main__':
++    for n, fn in list(globals().items()):
++        if n.startswith('test_'):
++            fn(); print('PASS', n)
+-- 
+2.54.0 (Apple Git-157)
+

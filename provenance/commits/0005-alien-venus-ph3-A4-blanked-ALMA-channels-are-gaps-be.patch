@@ -1,0 +1,84 @@
+From aa2cf0c1726221c61c3010abed1add6a840cf112 Mon Sep 17 00:00:00 2001
+From: rpinho <5203934+rpinho@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 12:22:30 -0500
+Subject: [PATCH 05/10] alien-venus-ph3: A4 blanked ALMA channels are gaps
+ (before wide PH3 window)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ alien_venus_ph3_1213/AMENDMENTS.md          |  9 +++++++++
+ alien_venus_ph3_1213/scripts/prep_alma.py   |  3 +++
+ alien_venus_ph3_1213/scripts/run_family.py  |  2 ++
+ alien_venus_ph3_1213/tests/test_pipeline.py | 12 ++++++++++++
+ 4 files changed, 26 insertions(+)
+
+diff --git a/alien_venus_ph3_1213/AMENDMENTS.md b/alien_venus_ph3_1213/AMENDMENTS.md
+index 7f969a689f..1b319a1c21 100644
+--- a/alien_venus_ph3_1213/AMENDMENTS.md
++++ b/alien_venus_ph3_1213/AMENDMENTS.md
+@@ -20,3 +20,12 @@ report ~60-75% retained). Added: every injection is also done with a Lorentzian
+ (peak depth d, wings across the whole window), reported as lor_compl/lor_bias. The pass rule stays
+ on the matched-shape completeness (as frozen); the 95% upper limit (FREEZE 6) now uses the
+ Lorentzian completeness, which is the conservative choice. Controls re-run for all datasets.
++
++## A4 — 2026-12-13, before the wide-window PH3 data were read
++Bug found in the ALMA-wide29 controls: 4402 null windows returned depth exactly 0 with zero formal
++error. The product cubes contain blanked channels set to exactly 0 (spw29: 384 channels at
++267085.6-267459.7 MHz and 8 at the top edge; spw31: 41 channels at 267057.4-267096.4 MHz; none in
++spw25/spw27 and none inside the PH3 window). prep_alma.py turned them into "perfect continuum".
++Fix: channels with no finite non-zero pixel are NaN; run_family removes non-finite channels, so they
++become segment gaps. ALMA-narrow is unaffected (no blanked channels; its controls and result stand).
++wide29/wide31 controls re-run. Permanent test added.
+diff --git a/alien_venus_ph3_1213/scripts/prep_alma.py b/alien_venus_ph3_1213/scripts/prep_alma.py
+index c64e4f1752..0a71521489 100644
+--- a/alien_venus_ph3_1213/scripts/prep_alma.py
++++ b/alien_venus_ph3_1213/scripts/prep_alma.py
+@@ -46,6 +46,9 @@ def cube_spec(fn, mask):
+     s = np.empty(n)
+     for k in range(n):
+         plane = np.asarray(data[0, k], float)
++        if not np.any(np.isfinite(plane) & (plane != 0)):
++            s[k] = np.nan  # A4: blanked channel (all zero or NaN), not line-free continuum
++            continue
+         s[k] = np.nansum(plane[mask]) / beam_pix(bmaj[k], bmin[k], cd)
+     hd.close()
+     return f / 1e6, s
+diff --git a/alien_venus_ph3_1213/scripts/run_family.py b/alien_venus_ph3_1213/scripts/run_family.py
+index 50d8472812..28ce7a3a52 100644
+--- a/alien_venus_ph3_1213/scripts/run_family.py
++++ b/alien_venus_ph3_1213/scripts/run_family.py
+@@ -109,6 +109,8 @@ G = {}
+ def _init(path, pub=(), extra=(), rebin=1):
+     G["pub"] = list(pub)
+     v, spec, wt = load(path)
++    good = np.all(np.isfinite(spec), 0)  # A4: blanked channels are removed, so they form segment gaps
++    v, spec = v[good], spec[:, good]
+     if rebin > 1:  # FREEZE: JCMT binned x8 (0.27 km/s) before fitting
+         n = (len(v) // rebin) * rebin
+         v = v[:n].reshape(-1, rebin).mean(1)
+diff --git a/alien_venus_ph3_1213/tests/test_pipeline.py b/alien_venus_ph3_1213/tests/test_pipeline.py
+index 998978f375..e69bd9966d 100644
+--- a/alien_venus_ph3_1213/tests/test_pipeline.py
++++ b/alien_venus_ph3_1213/tests/test_pipeline.py
+@@ -116,6 +116,18 @@ def test_alma_per_channel_beam():
+     ratio = bp(hc['BMAJ'], hc['BMIN']) / bp(b['BMAJ'][10] / 3600, b['BMIN'][10] / 3600)
+     assert 0.85 < ratio < 0.875, ratio
+ 
++def test_blanked_channels_are_gaps():
++    """Regression (A4): blanked cube channels (exact zeros) must become NaN and segment gaps."""
++    import run_family as R
++    npz = os.path.join(ROOT, 'data/alma/alma_wide29_disk.npz')
++    if not os.path.exists(npz):
++        print('skip (no data)'); return
++    d = np.load(npz)
++    assert np.isnan(d['spec']).sum() == 392
++    R._init(npz)
++    assert len(R.G['segs']) == 2 and np.all(np.isfinite(R.G['spec']))
++    assert 'A4' in open(os.path.join(ROOT, 'scripts', 'prep_alma.py')).read()
++
+ if __name__ == '__main__':
+     for n, fn in list(globals().items()):
+         if n.startswith('test_'):
+-- 
+2.54.0 (Apple Git-157)
+

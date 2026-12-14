@@ -1,0 +1,62 @@
+From 45d410a0d8ccf27cf75ed7662c35c67f43dd070c Mon Sep 17 00:00:00 2001
+From: rpinho <5203934+rpinho@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 06:57:15 -0500
+Subject: [PATCH 07/10] alien-venus-ph3: A5 ripple search crash on narrow
+ windows (wide31), before its PH3 window
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ alien_venus_ph3_1213/AMENDMENTS.md          | 8 ++++++++
+ alien_venus_ph3_1213/scripts/ph3pipe.py     | 2 ++
+ alien_venus_ph3_1213/tests/test_pipeline.py | 6 ++++++
+ 3 files changed, 16 insertions(+)
+
+diff --git a/alien_venus_ph3_1213/AMENDMENTS.md b/alien_venus_ph3_1213/AMENDMENTS.md
+index 1b319a1c21..e8bb387dae 100644
+--- a/alien_venus_ph3_1213/AMENDMENTS.md
++++ b/alien_venus_ph3_1213/AMENDMENTS.md
+@@ -29,3 +29,11 @@ spw25/spw27 and none inside the PH3 window). prep_alma.py turned them into "perf
+ Fix: channels with no finite non-zero pixel are NaN; run_family removes non-finite channels, so they
+ become segment gaps. ALMA-narrow is unaffected (no blanked channels; its controls and result stand).
+ wide29/wide31 controls re-run. Permanent test added.
++
++## A5 — 2026-12-14, before the wide31 PH3 window was read
++Bug: in ALMA-wide31 (W_max 23.9 km/s by the frozen 5%-of-segment guard) the W = 8.4 km/s windows lie
++entirely inside the |v| < 10 km/s mask of the ripple period search, which crashed. Fix: with fewer
++than 10 unmasked channels the ripple term is omitted, which is what the frozen rule already did for
++windows shorter than the 20 km/s minimum period. No completed run had such a window (JCMT and
++ALMA-narrow minimum W 19.8 and 11.7 km/s keep unmasked channels), so their results are unchanged.
++Regression test test_ripple_narrow_window.
+diff --git a/alien_venus_ph3_1213/scripts/ph3pipe.py b/alien_venus_ph3_1213/scripts/ph3pipe.py
+index 909acbca89..764a4a7ef7 100644
+--- a/alien_venus_ph3_1213/scripts/ph3pipe.py
++++ b/alien_venus_ph3_1213/scripts/ph3pipe.py
+@@ -29,6 +29,8 @@ def gauss(v, v0, fwhm):
+ def ripple_period(v, r, mask, nper=400):
+     """Top Lomb-Scargle peak of residual r over periods 20-500 km/s (capped at 0.9 x span),
+     ignoring masked channels. Vectorised classic periodogram on a log-spaced period grid."""
++    if np.sum(~mask) < 10:  # A5: window narrower than the |v|<10 mask -> no ripple term (as pmax<=20)
++        return None
+     vv, rr = v[~mask], r[~mask] - np.mean(r[~mask])
+     span = vv.max() - vv.min()
+     pmax = min(500.0, 0.9 * span)
+diff --git a/alien_venus_ph3_1213/tests/test_pipeline.py b/alien_venus_ph3_1213/tests/test_pipeline.py
+index e69bd9966d..e89feec568 100644
+--- a/alien_venus_ph3_1213/tests/test_pipeline.py
++++ b/alien_venus_ph3_1213/tests/test_pipeline.py
+@@ -128,6 +128,12 @@ def test_blanked_channels_are_gaps():
+     assert len(R.G['segs']) == 2 and np.all(np.isfinite(R.G['spec']))
+     assert 'A4' in open(os.path.join(ROOT, 'scripts', 'prep_alma.py')).read()
+ 
++def test_ripple_narrow_window():
++    """Regression (A5): W < 10 km/s masked every channel in the ripple search and crashed (wide31)."""
++    v = np.arange(-8.35, 8.36, 1.1); y = 1 + 1e-4 * np.random.default_rng(0).standard_normal(v.size)
++    a, ea, s, per = P.fit_one(v, y, 1, 'joint', 2.0, True, False)
++    assert per is None and np.isfinite(a)
++
+ if __name__ == '__main__':
+     for n, fn in list(globals().items()):
+         if n.startswith('test_'):
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,6 +1,6 @@
 # When each piece was fixed
 
-The analysis was developed in Ricardo Pinho's open-science working repository (github.com/rpinho/open-science,
+The analysis was developed in Ricardo Pinho's open-science working repository (a private repository,
 folder alien_venus_ph3_1213). Commit times (local, UTC-5) and the file times of the outputs:
 
 | Time | Event |
@@ -18,8 +18,8 @@ folder alien_venus_ph3_1213). Commit times (local, UTC-5) and the file times of 
 | 2026-12-14 07:1x | fresh-clone rerun showed A5 changed 72 ALMA-narrow configurations; A5 text corrected |
 | 2026-12-14 | all four datasets regenerated with the final code; released numbers are from this run (JCMT, wide29, wide31 bit-identical to the earlier run; ALMA-narrow differs only in those 72) |
 
-Each commit is public at https://github.com/rpinho/open-science/commit/<hash> (the hashes above). Commit times
-are self-reported by git; they show the order in the authors' record, not an external timestamp.
+The working repository is private; every commit that touched the folder is shipped as a patch with its
+original hash, author and time in provenance/commits/. Commit times are self-reported by git; they show the order in the authors' record, not an external timestamp.
 One method change came after a PH3 window had been read: A5 changed 72 ALMA-narrow configurations
 (before A5: 411 passing, median z 0.64, 1.2% at z >= 3; after: 409, 0.67, 1.2%). See REPORT.md. The subagents that
 downloaded the data were told not to print, plot or fit anything in 266.90-266.99 GHz.

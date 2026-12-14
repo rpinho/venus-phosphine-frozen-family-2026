@@ -89,8 +89,9 @@ Single-temperature LTE is crude (the 30(9,21) line has E_low = 613 K and forms h
 ## Method
 Full text: FREEZE.md, AMENDMENTS.md (A1-A5), RUNS.md, FREEZE_PROVENANCE.md.
 - **Pre-registration and its verifiability.** FREEZE.md and amendments A1-A4 were committed in the working
-  repository github.com/rpinho/open-science (folder alien_venus_ph3_1213) before the PH3 window of each affected
-  dataset was read; FREEZE_PROVENANCE.md links each commit. Commit times are self-reported by git, so the order is
+  repository (private; folder alien_venus_ph3_1213) before the PH3 window of each affected dataset was read.
+  Every commit to that folder ships as a patch in provenance/commits/ with its hash and time; FREEZE_PROVENANCE.md
+  lists them. Commit times are self-reported by git, so the order is
   the authors' record, not an external timestamp. **One method change came after unblinding:** A5 (a crash fix in
   the ripple search) also changed 72 ALMA PH3-window configurations (W = 11.7 km/s, ripple on) whose PH3 fit had
   already been read. Before A5: 411 passing configurations, median z 0.64, 1.2% at z >= 3, max 3.54. After: 409,

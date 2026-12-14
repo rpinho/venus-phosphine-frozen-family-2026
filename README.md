@@ -22,7 +22,8 @@ checked by a blind clean-room AI referee (REFEREE_R1.md; our response: REFEREE_R
 
 ## Files
 - REPORT.md: results, method, checks, limits, comparison with rpinho/venus-phosphine-alma-qa3-2026.
-- FREEZE.md, AMENDMENTS.md, RUNS.md, FREEZE_PROVENANCE.md: the pre-registration and when each piece was fixed.
+- FREEZE.md, AMENDMENTS.md, RUNS.md, FREEZE_PROVENANCE.md, provenance/: the pre-registration, when each piece was
+  fixed, and the working-folder commit history as patches.
 - scripts/: data access, preparation (prep_jcmt.py, prep_alma.py), the pipeline (ph3pipe.py, run_family.py),
   analysis (analyze.py, so2_blend.py, diag_null_position.py, diag_referee_r1.py), figure.
 - data/: the prepared Venus-frame spectra (jcmt_venus.npz, alma_*_disk.npz) and provenance of the raw data.

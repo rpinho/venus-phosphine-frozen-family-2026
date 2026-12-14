@@ -1,0 +1,75 @@
+From 8321cdc97c5df28ebe5db63ef563d4969596c7f1 Mon Sep 17 00:00:00 2001
+From: rpinho <5203934+rpinho@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 10:32:05 -0500
+Subject: [PATCH 02/10] alien-venus-ph3: amendment A1 (infeasible narrow-window
+ configs), before PH3 window
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ alien_venus_ph3_1213/AMENDMENTS.md         |  8 ++++++++
+ alien_venus_ph3_1213/scripts/analyze.py    |  3 ++-
+ alien_venus_ph3_1213/scripts/run_family.py | 10 ++++++++++
+ 3 files changed, 20 insertions(+), 1 deletion(-)
+ create mode 100644 alien_venus_ph3_1213/AMENDMENTS.md
+
+diff --git a/alien_venus_ph3_1213/AMENDMENTS.md b/alien_venus_ph3_1213/AMENDMENTS.md
+new file mode 100644
+index 0000000000..4172071ff3
+--- /dev/null
++++ b/alien_venus_ph3_1213/AMENDMENTS.md
+@@ -0,0 +1,8 @@
++# Amendments to FREEZE.md (dated, with reasons)
++
++## A1 — 2026-12-13, before any PH3-window data were read
++Configurations whose line core (|v| < 1.5 FWHM) covers more than 60% of the fit window are
++infeasible and excluded (reported as such): with FWHM 8 km/s and W = 11.7 km/s (ALMA narrow,
++W fraction 0.2) the continuum fit had no channels and every null returned NaN. Found when the
++ALMA-narrow controls run crashed. Rule: keep a configuration only if 1.5 FWHM <= 0.6 W.
++Affects W x FWHM = 19.8 x 8 (JCMT), 11.7 x 8 (ALMA narrow), 13.3 x 8 (ALMA wide31).
+diff --git a/alien_venus_ph3_1213/scripts/analyze.py b/alien_venus_ph3_1213/scripts/analyze.py
+index 82a4bebc48..dbb73ddaeb 100644
+--- a/alien_venus_ph3_1213/scripts/analyze.py
++++ b/alien_venus_ph3_1213/scripts/analyze.py
+@@ -45,7 +45,8 @@ def main(tag):
+         r["passes_controls"] = bool(r["calibrated"] and r.get("compl_k5", 0) >= 0.8 and r["fdr_null_absorb3"] <= 0.02)
+         rows.append(r)
+     pc = pd.DataFrame(rows)
+-    summ = dict(tag=tag, n_configs=len(pc), n_calibrated=int(pc.calibrated.sum()),
++    n_all = {"jcmt": 1296}.get(tag.split("_")[0], 648)
++    summ = dict(tag=tag, n_family=n_all, n_with_nulls=len(pc), n_configs=len(pc), n_calibrated=int(pc.calibrated.sum()),
+                 n_pass_controls=int(pc.passes_controls.sum()))
+     summ["fdr_formal_absorb3_by_p"] = pc.groupby("p").fdr_formal_absorb3.median().round(4).to_dict()
+     summ["fdr_formal_abs3_by_p"] = pc.groupby("p").fdr_formal_abs3.median().round(4).to_dict()
+diff --git a/alien_venus_ph3_1213/scripts/run_family.py b/alien_venus_ph3_1213/scripts/run_family.py
+index 0e546a0a45..4868866a8a 100644
+--- a/alien_venus_ph3_1213/scripts/run_family.py
++++ b/alien_venus_ph3_1213/scripts/run_family.py
+@@ -142,8 +142,16 @@ def null_spec(spec, v):
+     return out
+ 
+ 
++def feasible(cfg, W):
++    """AMENDMENT A1: the line core (|v| < 1.5 FWHM) may use at most 60% of the fit window, otherwise
++    the continuum is fitted on almost no channels (FWHM 8 with W ~ 12 km/s leaves none)."""
++    return 1.5 * cfg["fwhm"] <= 0.6 * W
++
++
+ def controls_job(cfg):
+     v, spec, wt = G["v"], G["spec"], G["wt"]
++    if not feasible(cfg, cfg["wfrac"] * G["Wmax"]):
++        return cfg, cfg["wfrac"] * G["Wmax"], [], []
+     cs, W = null_centres(cfg)
+     spec = null_spec(spec, v)
+     nulls = []
+@@ -168,6 +176,8 @@ def controls_job(cfg):
+ def target_job(cfg):
+     v, spec, wt = G["v"], G["spec"], G["wt"]
+     W = cfg["wfrac"] * G["Wmax"]
++    if not feasible(cfg, W):
++        return cfg, W, np.nan, np.nan, np.nan, np.nan
+     a, ea, s = measure(v, spec, wt, 0.0, cfg, W, cfg["coadd"])
+     a_em, _, _ = measure(v, -spec + 2 * np.nanmedian(spec), wt, 0.0, cfg, W, cfg["coadd"])
+     return cfg, W, a, ea, s, a_em
+-- 
+2.54.0 (Apple Git-157)
+

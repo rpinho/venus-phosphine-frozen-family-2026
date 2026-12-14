@@ -1,0 +1,42 @@
+From 8bf560d0be92233bd7025a19c6489e147da2147f Mon Sep 17 00:00:00 2001
+From: rpinho <5203934+rpinho@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 13:43:48 -0500
+Subject: [PATCH 06/10] alien-venus-ph3: parked on orchestrator STOP; resume
+ point in STATUS.md
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ alien_venus_ph3_1213/STATUS.md | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/alien_venus_ph3_1213/STATUS.md b/alien_venus_ph3_1213/STATUS.md
+index 93a2f39ab6..d3e59c368c 100644
+--- a/alien_venus_ph3_1213/STATUS.md
++++ b/alien_venus_ph3_1213/STATUS.md
+@@ -30,3 +30,23 @@ Question: is the PH3 J=1-0 line at 266.9445 GHz in Venus real in the public JCMT
+ - 12-13: ALMA-narrow TARGET: verdict NOT DETECTED. z_abs median 0.64 (5-95%: -0.72..2.19), z>=3 in 1.2% of 411 configs (max 3.54), min empirical p 0.017. Median depth -1.0e-5 of product continuum; 95% UL (Lorentzian peak) 1.16e-4. Published ALMA depths -0.87e-4/-1.8e-4 injected: recovered at z>3 in 33-100%/100% of configs (normalisation caveat: Greaves l:c is vs the >33 m-filtered continuum).
+ - 12-13: Orchestrator cross-pollination: Antigravity released an ALMA QA3 PH3 analysis (rpinho/venus-phosphine-alma-qa3-2026). Not read yet (blind until JCMT + wide are computed). Read only their gotcha #2 (beam ratio): our prep is NOT exposed — prep_alma.py converts each channel with its own beam and the continuum with its own beam; measured Omega_cont/Omega_line = 0.8602 (spw25), matching theirs. Permanent test test_alma_per_channel_beam added. wide29 has one channel with ratio 0.717 (handled per channel).
+ - TODO after blind results: comparison section vs Antigravity release.
++- 12-13: JCMT controls: 826/1296 pass (144 uncalibrated N_null<20, mostly W=50). Formal-error FDR (absorption, >3 sigma) 2.6-6.5% for p>=2 (33% at p=1); sigma_null 1.5-1.7x formal; sigma_null ~2.6e-4 l:c. xcheck agrees (ratios 0.69-1.49, 9/12 within 10%; the outliers are the masked p=10 and W=50 masked rows).
++- 12-13: JCMT noise check: single 59 s spectra 1.8x radiometer (Tsys from header, Venus continuum TA* ~150 K adds); averaging within an observation integrates down slower than sqrt(N) (time-correlated structure); frequency binning is white.
++- 12-13: JCMT TARGET: NOT DETECTED. z_abs median -0.59 (5-95%: -1.46..0.42), 0/826 configs >= 3 (max 1.76), min empirical p 0.10. Median depth +1.6e-4 (emission sign). The published depth -2.5e-4 is ~1 sigma_null: injected at that depth it is recovered at z>3 in 0% of configs, so the JCMT 2017 data cannot test the claim at the published depth once the noise is calibrated on line-free windows. 95% UL (Lorentzian peak, coarse k grid) 1.95e-3.
++- 12-13: JCMT image-band SO2 9(3,7)-9(2,8) (at -30.1 km/s): not detected (median z 0.09). LTE-predicted SO2 30(9,21) blend contribution is negligible either way (ratio 0.055-0.14 of a non-detected reference line).
++
++## PARKED 2026-12-13 ~13:45 local (orchestrator STOP relaying Ricardo: "Stop all research. Hand off everything.")
++All jobs stopped with SIGTERM; nothing deleted.
++- Done and frozen: FREEZE.md (c7319e4e71) + AMENDMENTS A1-A4 (8321cdc97c, 9ee1688365, aa2cf0c172), all committed before the relevant PH3 window was read.
++- Results computed (not refereed): ALMA-narrow NOT DETECTED; JCMT NOT DETECTED (published depth ~1 sigma_null, untestable). Numbers in the log lines above and results/{alma_narrow,jcmt}/summary.json (results/ is untracked, local only).
++- ALMA-wide29: controls COMPLETE (results/alma_wide29/CONTROLS_DONE). Target not run.
++- ALMA-wide31: controls CRASHED before the stop (ValueError zero-size max in a fit; likely a window with too few finite channels after the A4 gap removal, segment -126..1910 km/s, W_max 23.9). Partial nulls.csv/inject.csv are left in place; must be fixed (and treated as a bug + test) and re-run from scratch.
++- Raw ALMA ASDM downloads stopped at 2.5 GB / 1.3 GB of ~49 GB each (data/alma/raw/*.part). The archive refuses range requests, so they cannot resume; not needed for the product-cube analysis.
++
++### Exact resume point
++1. Fix the wide31 crash: reproduce with `.venv/bin/python -I scripts/run_family.py data/alma/alma_wide31_disk.npz alma_wide31 controls --pub -0.87e-4 -1.8e-4 --procs 1`; add a regression test; amend (A5) if behaviour changes; re-run wide31 controls.
++2. `.venv/bin/python -W ignore scripts/analyze.py alma_wide29` and review controls; then run target: `... run_family.py data/alma/alma_wide29_disk.npz alma_wide29 target --procs 1`, then `line --at -665.9` and `scripts/so2_blend.py alma_wide29 line_-665.9.csv alma_13_3_11` (ALMA SO2 reference line).
++3. Same for wide31 after step 1.
++4. Diagnostic (disclose as post hoc): JCMT sigma_null from inner (|c|<70 km/s) vs outer null windows.
++5. Only then read the Antigravity release rpinho/venus-phosphine-alma-qa3-2026 and write the comparison section (beam gotcha already checked: not exposed).
++6. Write REPORT.md + README, run tests/test_pipeline.py from a fresh clone, then clean-room referee with REFEREE_PROMPT.md (<=3 rounds), then science-publish only after PASS.
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,0 +1,124 @@
+From a8926cd12d92225b60e8c01d91d5f4c4700a8433 Mon Sep 17 00:00:00 2001
+From: rpinho <5203934+rpinho@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 12:09:01 -0500
+Subject: [PATCH 04/10] alien-venus-ph3: per-channel beam regression test,
+ referee prompt, status
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ alien_venus_ph3_1213/REFEREE_PROMPT.md      | 27 +++++++++++++++++++
+ alien_venus_ph3_1213/STATUS.md              | 19 +++++++++++---
+ alien_venus_ph3_1213/tests/test_pipeline.py | 29 +++++++++++++++++++++
+ 3 files changed, 71 insertions(+), 4 deletions(-)
+ create mode 100644 alien_venus_ph3_1213/REFEREE_PROMPT.md
+
+diff --git a/alien_venus_ph3_1213/REFEREE_PROMPT.md b/alien_venus_ph3_1213/REFEREE_PROMPT.md
+new file mode 100644
+index 0000000000..e4076f4662
+--- /dev/null
++++ b/alien_venus_ph3_1213/REFEREE_PROMPT.md
+@@ -0,0 +1,27 @@
++# Referee prompt (clean-room, blind)
++
++You are an independent, harsh referee for a short open-science reanalysis. You have only this
++repository. Do not trust prose; rerun code where you can (Python venv instructions in README).
++Memory limit: keep every process under 0.5 GB.
++
++Claim under review: in the public JCMT 2017 and ALMA 2018.A.00023.S (recalibrated, pipeline-product)
++Venus data, the PH3 J=1-0 absorption at 266.9445 GHz is or is not detected robustly across a
++pre-registered family of processing choices (FREEZE.md, AMENDMENTS.md), calibrated against line-free
++windows and injected lines.
++
++Check, at minimum:
++1. Was the method frozen before the target was read (git history of FREEZE.md / AMENDMENTS.md vs results)?
++   Are the amendments justified and made before unblinding?
++2. Statistic: is z = depth / sigma_null (MAD over null windows) a fair significance? Are null windows
++   representative of the PH3 window (position in band, overlapping windows, edge effects, masked lines)?
++3. Injection-recovery: does it test what a real line would suffer (shape, wings, polynomial absorption)?
++4. Verdict rule applied as frozen? Any configuration silently dropped?
++5. SO2 blend test and the JCMT double-sideband image-line point: correct frequencies and arithmetic?
++6. Normalisation caveats (ALMA product continuum vs the >33 m-filtered continuum used by Greaves 2021).
++7. Wording: does REPORT.md claim more than the numbers show? "Debunked"/"confirmed" are not allowed
++   unless earned.
++8. Prior art (prior_art/PRIOR_ART.md): is "what is new" accurate?
++
++Output: a list of findings, each tagged FATAL (the conclusion does not follow / a result is wrong),
++MAJOR (must fix or disclose), or MINOR. End with one line: VERDICT: PASS or VERDICT: FAIL
++(FAIL only if at least one FATAL).
+diff --git a/alien_venus_ph3_1213/STATUS.md b/alien_venus_ph3_1213/STATUS.md
+index b9a7f27fe3..93a2f39ab6 100644
+--- a/alien_venus_ph3_1213/STATUS.md
++++ b/alien_venus_ph3_1213/STATUS.md
+@@ -4,10 +4,11 @@ Question: is the PH3 J=1-0 line at 266.9445 GHz in Venus real in the public JCMT
+ 
+ ## State
+ - [x] Read SWARM_1213_BRIEF.md and SWARM_IT_RULES.md. Claims audit (alien_claims_audit_1213) did not cover Venus PH3.
+-- [ ] Prior art (subagent)
+-- [ ] Data location + download, JCMT and ALMA (subagents; told NOT to view the PH3 window)
+-- [ ] FREEZE.md (pipeline family, controls, thresholds) before any look at 266.94 GHz
+-- [ ] Controls: injection grid, line-free null windows
++- [x] Prior art (prior_art/PRIOR_ART.md)
++- [x] Data: JCMT S16BP007 raw (10 normal obs, pure-Python HDS reader scripts/hds4.py); ALMA product cubes + calibration (raw ASDMs 98 GB downloading, unusable under 0.5 GB cap)
++- [x] FREEZE.md committed c7319e4e71 before any look at 266.94 GHz; amendment A1 (infeasible configs) committed before PH3 window
++- [ ] Controls running (results/logs/*_controls.log): JCMT, ALMA narrow, wide29, wide31
++- [ ] Independent re-implementation from FREEZE only (xcheck/, subagent) for controls cross-check
+ - [ ] PH3 window across the frozen family; SO2 blend test
+ - [ ] Clean-room referee (<=3 rounds), then science-publish
+ 
+@@ -19,3 +20,13 @@ Question: is the PH3 J=1-0 line at 266.9445 GHz in Venus real in the public JCMT
+ - Subagents running: prior art, JCMT download+reader, ALMA download+CASA check.
+ - 12-13: orchestrator memory cap: every process < ~0.5 GB. Relayed to data subagents (no CASA, header-only cube reads); run_family default 2 workers.
+ - 12-13: prior art done (prior_art/PRIOR_ART.md). Gap confirmed: no frozen-family significance distribution with injection + line-free FDR on both datasets; Thompson 2021 = JCMT only, 2 pipelines, no injections. SO2 contaminant is 30(9,21)-31(8,24), +1.335 km/s, E_low 613 K.
++- 12-13: JCMT is DSB: image SO2 9(3,7)-9(2,8) lands at -30.1 km/s from PH3 (inside Greaves' +-50 km/s window). Masked; used as the JCMT SO2 reference line.
++- 12-13: ALMA product continuum over the disk = 2696 Jy (about 88% of a 330 K, 15.15" disk), pipeline self-cal on Venus model.
++- 12-13: scripts/so2_blend.py: LTE ratio blend/ref = 0.043-0.10 (ALMA 13(3,11) ref), 0.055-0.14 (JCMT image 9(3,7) ref) for T 200-300 K.
++- 12-13: ALMA-narrow controls (pre-A3 run): with FORMAL least-squares errors, 3.5-12% of line-free windows show a >3 sigma absorption (expected 0.13%); empirical sigma_null is 1.7-3.5x the formal error. 411/576 configs pass the frozen control rule (148 fail because one null window in ~49 exceeds 3 sigma_null).
++- 12-13: Amendment A3 (commit 9ee1688365): matched-shape injections were trivially unbiased (joint fit is linear); added Lorentzian FWHM-4 injections; UL uses them. Controls re-running.
++- 12-13: Independent re-implementation (xcheck/) controls on 12 configs/dataset: all pass; found FREEZE W_max text error (A2).
++- 12-13: ALMA-narrow controls re-run (A3): 411/576 configs pass; xcheck sigma_null agrees (ratio 0.88-1.35, 10/12 within 12%). Lorentzian injections retain 72-88% of depth (p=12..1).
++- 12-13: ALMA-narrow TARGET: verdict NOT DETECTED. z_abs median 0.64 (5-95%: -0.72..2.19), z>=3 in 1.2% of 411 configs (max 3.54), min empirical p 0.017. Median depth -1.0e-5 of product continuum; 95% UL (Lorentzian peak) 1.16e-4. Published ALMA depths -0.87e-4/-1.8e-4 injected: recovered at z>3 in 33-100%/100% of configs (normalisation caveat: Greaves l:c is vs the >33 m-filtered continuum).
++- 12-13: Orchestrator cross-pollination: Antigravity released an ALMA QA3 PH3 analysis (rpinho/venus-phosphine-alma-qa3-2026). Not read yet (blind until JCMT + wide are computed). Read only their gotcha #2 (beam ratio): our prep is NOT exposed — prep_alma.py converts each channel with its own beam and the continuum with its own beam; measured Omega_cont/Omega_line = 0.8602 (spw25), matching theirs. Permanent test test_alma_per_channel_beam added. wide29 has one channel with ratio 0.717 (handled per channel).
++- TODO after blind results: comparison section vs Antigravity release.
+diff --git a/alien_venus_ph3_1213/tests/test_pipeline.py b/alien_venus_ph3_1213/tests/test_pipeline.py
+index d6c12e975a..998978f375 100644
+--- a/alien_venus_ph3_1213/tests/test_pipeline.py
++++ b/alien_venus_ph3_1213/tests/test_pipeline.py
+@@ -87,6 +87,35 @@ def test_isotopologue_scaling():
+     assert not np.any(np.abs(l + 37.43) < 0.05)    # SO18O (66004) dropped after abundance scaling
+     assert not np.any(np.abs(l + 20.6) < 0.1)      # 33SO2 group dropped
+ 
++def test_alma_per_channel_beam():
++    """Regression for the Antigravity gotcha: the cube must be converted Jy/beam -> Jy with each
++    channel's own beam and the continuum with its own (16% smaller) beam. Checks 3 channels outside
++    the PH3 window against data/alma/alma_narrow_disk.npz. Skipped if data are absent."""
++    import glob
++    from astropy.io import fits
++    npz = os.path.join(ROOT, 'data/alma/alma_narrow_disk.npz')
++    if not os.path.exists(npz):
++        print('skip (no data)'); return
++    PD = os.path.join(ROOT, 'data/alma/product')
++    hc = fits.getheader(glob.glob(PD + '/*cont.I.manual.pbcor.fits')[0])
++    cont = fits.getdata(glob.glob(PD + '/*cont.I.manual.pbcor.fits')[0])[0, 0].astype(float)
++    cd = abs(hc['CDELT2']); bp = lambda a, b: np.pi / (4 * np.log(2)) * a * b / cd ** 2
++    ny, nx = cont.shape; yy, xx = np.mgrid[:ny, :nx]
++    r = 47.35  # px, from data/alma/prep_info.txt (94.7 px diameter)
++    M = (xx - (hc['CRPIX1'] - 1)) ** 2 + (yy - (hc['CRPIX2'] - 1)) ** 2 <= r ** 2
++    Sc = np.nansum(cont[M]) / bp(hc['BMAJ'], hc['BMIN'])
++    hd = fits.open(glob.glob(PD + '/*spw25_45_65.cube.I.manual.pbcor.fits')[0], memmap=True)
++    h = hd[0].header; b = hd['BEAMS'].data
++    d = np.load(npz); f = d['freq_mhz']; y = d['spec'][0]
++    for k in (2, 10, 230):
++        fk = (h['CRVAL3'] + (k + 1 - h['CRPIX3']) * h['CDELT3']) / 1e6
++        assert not (266900 <= fk <= 266990)
++        Sk = np.nansum(np.asarray(hd[0].data[0, k], float)[M]) / bp(b['BMAJ'][k] / 3600, b['BMIN'][k] / 3600) + Sc
++        j = np.argmin(np.abs(f - fk))
++        assert abs(Sk / y[j] - 1) < 2e-3, (k, Sk, y[j])
++    ratio = bp(hc['BMAJ'], hc['BMIN']) / bp(b['BMAJ'][10] / 3600, b['BMIN'][10] / 3600)
++    assert 0.85 < ratio < 0.875, ratio
++
+ if __name__ == '__main__':
+     for n, fn in list(globals().items()):
+         if n.startswith('test_'):
+-- 
+2.54.0 (Apple Git-157)
+

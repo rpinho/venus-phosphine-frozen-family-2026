@@ -1,0 +1,228 @@
+From 9ee16883653708f36dab94a8bf1ad5e4b1ec731f Mon Sep 17 00:00:00 2001
+From: rpinho <5203934+rpinho@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 10:42:40 -0500
+Subject: [PATCH 03/10] alien-venus-ph3: amendments A2 (text) and A3
+ (Lorentzian injections), before PH3 window
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ alien_venus_ph3_1213/AMENDMENTS.md         | 14 +++++++++
+ alien_venus_ph3_1213/scripts/analyze.py    | 25 +++++++++++++---
+ alien_venus_ph3_1213/scripts/run_family.py | 35 +++++++++++++++-------
+ alien_venus_ph3_1213/scripts/so2_blend.py  | 35 ++++++++++++++++++++++
+ 4 files changed, 95 insertions(+), 14 deletions(-)
+ create mode 100644 alien_venus_ph3_1213/scripts/so2_blend.py
+
+diff --git a/alien_venus_ph3_1213/AMENDMENTS.md b/alien_venus_ph3_1213/AMENDMENTS.md
+index 4172071ff3..7f969a689f 100644
+--- a/alien_venus_ph3_1213/AMENDMENTS.md
++++ b/alien_venus_ph3_1213/AMENDMENTS.md
+@@ -6,3 +6,17 @@ infeasible and excluded (reported as such): with FWHM 8 km/s and W = 11.7 km/s (
+ W fraction 0.2) the continuum fit had no channels and every null returned NaN. Found when the
+ ALMA-narrow controls run crashed. Rule: keep a configuration only if 1.5 FWHM <= 0.6 W.
+ Affects W x FWHM = 19.8 x 8 (JCMT), 11.7 x 8 (ALMA narrow), 13.3 x 8 (ALMA wide31).
++
++## A2 — 2026-12-13, text correction only, before any PH3-window data were read
++FREEZE section 4 quoted "ALMA narrow about 52 km/s, W = 10/18/26". The frozen rule (PH3's segment,
++nearer edge minus 5% of the segment span) gives W_max = 58.6 km/s, W = 11.7/20.5/29.3; the code always
++used the rule. JCMT W_max = 99.2 km/s as stated. Found by the independent re-implementation (xcheck/).
++
++## A3 — 2026-12-13, before any PH3-window data were read
++Grief of the ALMA-narrow controls: injecting the exact template shape is recovered with bias 1.000 in
++every configuration, because the joint fit is linear in the template. That test cannot see the
++depth loss a real pressure-broadened line suffers when the polynomial absorbs its wings (Greaves
++report ~60-75% retained). Added: every injection is also done with a Lorentzian of FWHM 4 km/s
++(peak depth d, wings across the whole window), reported as lor_compl/lor_bias. The pass rule stays
++on the matched-shape completeness (as frozen); the 95% upper limit (FREEZE 6) now uses the
++Lorentzian completeness, which is the conservative choice. Controls re-run for all datasets.
+diff --git a/alien_venus_ph3_1213/scripts/analyze.py b/alien_venus_ph3_1213/scripts/analyze.py
+index dbb73ddaeb..d396a3ead0 100644
+--- a/alien_venus_ph3_1213/scripts/analyze.py
++++ b/alien_venus_ph3_1213/scripts/analyze.py
+@@ -31,9 +31,18 @@ def main(tag):
+                  fdr_formal_absorb3=float(np.mean(zf < -3)) if n else np.nan,
+                  fdr_null_absorb3=float(np.mean(z_null > 3)) if n else np.nan,
+                  median_formal=float(np.median(g["a_formal"])) if n else np.nan)
+-        gi = inj
++        gi_all = inj
+         for k, v in cfg.items():
+-            gi = gi[gi[k] == v]
++            gi_all = gi_all[gi_all[k] == v]
++        gl = gi_all[gi_all["shape"] == "lor4"] if "shape" in gi_all else gi_all.iloc[0:0]
++        for kk, gk in gl.groupby("k"):
++            if kk > 0:
++                r[f"lor_compl_k{kk}"] = float(np.mean(-gk["a"].values / sig > 3))
++                r[f"lor_bias_k{kk}"] = float(np.median(gk["a_minus_null"].values / gk["depth"].values))
++        for j, (dd, gk) in enumerate(gl[gl.k == -1].groupby("depth")):
++            r[f"lpub{j}_compl"] = float(np.mean(-gk["a"].values / sig > 3))
++            r[f"lpub{j}_bias"] = float(np.median(gk["a_minus_null"].values / dd))
++        gi = gi_all[gi_all["shape"] == "gauss"] if "shape" in gi_all else gi_all
+         for kk, gk in gi.groupby("k"):
+             r[f"compl_k{kk}"] = float(np.mean(-gk["a"].values / sig > 3))
+             r[f"bias_k{kk}"] = float(np.median(gk["a_minus_null"].values / gk["depth"].values))
+@@ -62,6 +71,14 @@ def main(tag):
+             summ[f"pub{j}"] = dict(depth=float(pc[f"pub{j}_depth"].iloc[0]),
+                                   compl_by_p=pc.groupby("p")[f"pub{j}_compl"].median().round(3).to_dict(),
+                                   bias_by_p=pc.groupby("p")[f"pub{j}_bias"].median().round(3).to_dict())
++    for kk in [1, 2, 3, 4, 5, 7, 10]:
++        if f"lor_compl_k{kk}" in pc:
++            summ[f"lor_compl_k{kk}_by_p"] = pc.groupby("p")[f"lor_compl_k{kk}"].median().round(3).to_dict()
++            summ[f"lor_bias_k{kk}_by_p"] = pc.groupby("p")[f"lor_bias_k{kk}"].median().round(3).to_dict()
++    for j in range(4):
++        if f"lpub{j}_compl" in pc:
++            summ[f"lpub{j}"] = dict(compl_by_p=pc.groupby("p")[f"lpub{j}_compl"].median().round(3).to_dict(),
++                                   bias_by_p=pc.groupby("p")[f"lpub{j}_bias"].median().round(3).to_dict())
+     tp = os.path.join(d, "target.csv")
+     if os.path.exists(tp):
+         t = pd.read_csv(tp)
+@@ -98,9 +115,9 @@ def main(tag):
+         # upper limit (FREEZE 6): smallest k with completeness >= 0.95, x sigma_null, median over configs
+         ul = []
+         for _, r in ok.iterrows():
+-            ks = [kk for kk in [1, 2, 3, 4, 5, 7, 10] if r.get(f"compl_k{kk}", 0) >= 0.95]
++            ks = [kk for kk in [1, 2, 3, 4, 5, 7, 10] if r.get(f"lor_compl_k{kk}", 0) >= 0.95]
+             ul.append(min(ks) * r["sigma_null"] if ks else np.nan)
+-        summ["depth_ul95_median"] = float(np.nanmedian(ul)) if len(ul) else np.nan
++        summ["depth_ul95_median_lor4_peak"] = float(np.nanmedian(ul)) if len(ul) else np.nan
+     pc.to_csv(os.path.join(d, "per_config.csv"), index=False)
+     json.dump(summ, open(os.path.join(d, "summary.json"), "w"), indent=1, default=str)
+     print(json.dumps(summ, indent=1, default=str))
+diff --git a/alien_venus_ph3_1213/scripts/run_family.py b/alien_venus_ph3_1213/scripts/run_family.py
+index 4868866a8a..50d8472812 100644
+--- a/alien_venus_ph3_1213/scripts/run_family.py
++++ b/alien_venus_ph3_1213/scripts/run_family.py
+@@ -70,14 +70,19 @@ def coadd_first(spec, wt):
+     return (spec * wt[:, None]).sum(0) / wt.sum()
+ 
+ 
+-def measure(v, spec, wt, c0, cfg, W, coadd, inject=0.0):
++def lorentz(v, fwhm):
++    return 1.0 / (1.0 + (2.0 * v / fwhm) ** 2)
++
++
++def measure(v, spec, wt, c0, cfg, W, coadd, inject=0.0, shape="gauss"):
+     """Depth a at test position c0 (velocity relative to PH3). inject: depth of a Gaussian
+     absorption (line-to-continuum) multiplied into every row at c0 with the config FWHM."""
+     sel = np.abs(v - c0) <= W
+     vv = v[sel] - c0
+     rows = spec[:, sel]
+     if inject:
+-        rows = rows * (1.0 + inject * P.gauss(vv, 0.0, cfg["fwhm"]))[None, :]
++        prof = P.gauss(vv, 0.0, cfg["fwhm"]) if shape == "gauss" else lorentz(vv, 4.0)
++        rows = rows * (1.0 + inject * prof)[None, :]
+     if coadd == "first" or rows.shape[0] == 1:
+         y = coadd_first(rows, wt)
+         a, ea, s, _ = P.fit_one(vv, y, cfg["p"], cfg["mode"], cfg["fwhm"], cfg["ripple"], cfg["so2"])
+@@ -115,6 +120,11 @@ def _init(path, pub=(), extra=(), rebin=1):
+     G["dv"] = float(np.median(np.diff(G["v"])))
+ 
+ 
++def _init_at(path, pub, extra, rebin, at):
++    _init(path, pub, extra, rebin)
++    G["at"] = at
++
++
+ NULL_STEP = 2.0   # km/s between null test positions
+ PH3_CORE = 10.0   # km/s: channels with |v_PH3| < 10 are removed from every null window
+ 
+@@ -166,16 +176,19 @@ def controls_job(cfg):
+         pos = rng.choice(cs, size=min(N_INJ_POS, len(cs)), replace=False)
+         base = {c: a for c, a, _, _ in nulls}
+         levels = [(k, -k * sig) for k in KS] + [(-1, d) for d in G.get("pub", [])]
+-        for k, d in levels:
+-            for c in pos:
+-                a, ea, s = measure(v, spec, wt, c, cfg, W, cfg["coadd"], inject=d)
+-                out_inj.append((k, d, c, a, a - base[c]))
++        for shape in ("gauss", "lor4"):  # A3: matched Gaussian and Lorentzian FWHM 4 km/s (broad wings)
++            for k, d in levels:
++                for c in pos:
++                    a, ea, s = measure(v, spec, wt, c, cfg, W, cfg["coadd"], inject=d, shape=shape)
++                    out_inj.append((shape, k, d, c, a, a - base[c]))
+     return cfg, W, nulls, out_inj
+ 
+ 
+ def target_job(cfg):
+     v, spec, wt = G["v"], G["spec"], G["wt"]
+     W = cfg["wfrac"] * G["Wmax"]
++    if G.get("at") is not None:  # reference-line mode (FREEZE 7b): same family centred on another line
++        v = v - G["at"]
+     if not feasible(cfg, W):
+         return cfg, W, np.nan, np.nan, np.nan, np.nan
+     a, ea, s = measure(v, spec, wt, 0.0, cfg, W, cfg["coadd"])
+@@ -188,7 +201,8 @@ KEYS = ["p", "wfrac", "mode", "fwhm", "ripple", "so2", "coadd"]
+ 
+ def main():
+     ap = argparse.ArgumentParser()
+-    ap.add_argument("npz"); ap.add_argument("tag"); ap.add_argument("mode", choices=["controls", "target"])
++    ap.add_argument("npz"); ap.add_argument("tag"); ap.add_argument("mode", choices=["controls", "target", "line"])
++    ap.add_argument("--at", type=float, default=None, help="line mode: centre velocity rel. PH3 (km/s)")
+     ap.add_argument("--procs", type=int, default=2)
+     ap.add_argument("--pub", type=float, nargs="*", default=[], help="published depths to inject (k=-1 rows)")
+     ap.add_argument("--extra-lines", type=float, nargs="*", default=[], help="extra masked line velocities rel. PH3 (km/s)")
+@@ -207,7 +221,7 @@ def main():
+         fi = open(os.path.join(outd, "inject.csv"), "w", newline="")
+         wn, wi = csv.writer(fn), csv.writer(fi)
+         wn.writerow(KEYS + ["W", "centre", "a", "a_formal", "s"])
+-        wi.writerow(KEYS + ["W", "k", "depth", "centre", "a", "a_minus_null"])
++        wi.writerow(KEYS + ["W", "shape", "k", "depth", "centre", "a", "a_minus_null"])
+         with Pool(a.procs, initializer=_init, initargs=(a.npz, a.pub, a.extra_lines, a.rebin)) as pool:
+             for i, (cfg, W, nulls, inj) in enumerate(pool.imap_unordered(controls_job, cfgs, chunksize=4)):
+                 kv = [cfg[k] for k in KEYS]
+@@ -222,10 +236,11 @@ def main():
+     else:
+         if not os.path.exists(os.path.join(outd, "CONTROLS_DONE")):
+             sys.exit("controls not done for this tag; refusing to read the PH3 window")
+-        ft = open(os.path.join(outd, "target.csv"), "w", newline="")
++        G["at"] = a.at if a.mode == "line" else None
++        ft = open(os.path.join(outd, "target.csv" if a.mode == "target" else f"line_{a.at:+.1f}.csv"), "w", newline="")
+         wt_ = csv.writer(ft)
+         wt_.writerow(KEYS + ["W", "a", "a_formal", "s", "a_emission_flip"])
+-        with Pool(a.procs, initializer=_init, initargs=(a.npz, a.pub, a.extra_lines, a.rebin)) as pool:
++        with Pool(a.procs, initializer=_init_at, initargs=(a.npz, a.pub, a.extra_lines, a.rebin, G["at"])) as pool:
+             for cfg, W, aa, ea, s, aem in pool.imap_unordered(target_job, cfgs, chunksize=8):
+                 wt_.writerow([cfg[k] for k in KEYS] + [round(W, 3), aa, ea, s, aem])
+         ft.close()
+diff --git a/alien_venus_ph3_1213/scripts/so2_blend.py b/alien_venus_ph3_1213/scripts/so2_blend.py
+new file mode 100644
+index 0000000000..0e6276a244
+--- /dev/null
++++ b/alien_venus_ph3_1213/scripts/so2_blend.py
+@@ -0,0 +1,35 @@
++"""FREEZE 7b: predict the SO2 30(9,21)-31(8,24) depth at PH3 from a reference SO2 line in the same
++spectrum, single-temperature LTE, optically thin, same width. Usage: so2_blend.py <tag> <line_csv> <ref>
++ref in {jcmt_image_9_3_7, alma_13_3_11}."""
++import json, os, sys
++import numpy as np, pandas as pd
++H, K, C = 6.62607015e-34, 1.380649e-23, 2.99792458e10  # SI, cm/s
++CM2K = 1.4387769  # K per cm^-1
++LINES = {  # JPL 64002: freq MHz, lgint(300 K), E_low cm^-1
++    'blend_30_9_21': (266943.3234, -3.9609, 426.1327),
++    'jcmt_image_9_3_7': (258942.1989, -3.1121, 35.4777),
++    'alma_13_3_11': (267537.4499, -2.9750, 64.6273)}
++
++def intensity(name, T):
++    f, lg, el = LINES[name]
++    stim = lambda TT: 1 - np.exp(-H * f * 1e6 / (K * TT))
++    return 10 ** lg * np.exp(-el * CM2K * (1 / T - 1 / 300.0)) * stim(T) / stim(300.0)
++
++tag, line_csv, ref = sys.argv[1:4]
++d = os.path.join(os.path.dirname(__file__), '..', 'results', tag)
++pc = pd.read_csv(os.path.join(d, 'per_config.csv'))
++ln = pd.read_csv(os.path.join(d, line_csv))
++KEYS = ["p", "wfrac", "mode", "fwhm", "ripple", "so2", "coadd"]
++m = pc.merge(ln[KEYS + ['a']].rename(columns={'a': 'a_ref'}), on=KEYS)
++ok = m[m.passes_controls & (m.so2 == False)]
++a_ref = float(np.median(ok.a_ref))
++a_ph3 = float(np.median(ok.a)) if 'a' in ok else float('nan')
++out = dict(tag=tag, ref=ref, n_configs=len(ok), median_ref_depth=a_ref, median_ph3_depth_so2off=a_ph3,
++           ref_depth_z_median=float(np.median(-ok.a_ref / ok.sigma_null)))
++for T in (200, 250, 300):
++    r = intensity('blend_30_9_21', T) / intensity(ref, T)
++    out[f'ratio_T{T}'] = r
++    out[f'pred_blend_depth_T{T}'] = a_ref * r
++    out[f'pred_frac_of_ph3_T{T}'] = a_ref * r / a_ph3 if a_ph3 else float('nan')
++json.dump(out, open(os.path.join(d, f'so2_blend_{ref}.json'), 'w'), indent=1)
++print(json.dumps(out, indent=1))
+-- 
+2.54.0 (Apple Git-157)
+

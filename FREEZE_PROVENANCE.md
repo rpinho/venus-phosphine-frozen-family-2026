@@ -14,7 +14,9 @@ folder alien_venus_ph3_1213). Commit times (local, UTC-5) and the file times of 
 | 2026-12-13 12:54 | ALMA-wide29 controls done (after A4) |
 | 2026-12-14 06:57 | 45d410a0d8 amendment A5 (wide31); wide29 PH3 fits 06:57; wide31 controls 06:58, PH3 fits 06:58 |
 | 2026-12-14 06:59 | ec768d7f16 REPORT.md with all four results committed |
-| 2026-12-14 after | Antigravity release read; comparison section and HDO positive control added |
+| 2026-12-14 07:0x | Antigravity release read; comparison section and HDO positive control added |
+| 2026-12-14 07:1x | fresh-clone rerun showed A5 changed 72 ALMA-narrow configurations; A5 text corrected |
+| 2026-12-14 | all four datasets regenerated with the final code; released numbers are from this run (JCMT, wide29, wide31 bit-identical to the earlier run; ALMA-narrow differs only in those 72) |
 
 Commit times are self-reported by git; they show order, not an external timestamp. The subagents that
 downloaded the data were told not to print, plot or fit anything in 266.90-266.99 GHz.

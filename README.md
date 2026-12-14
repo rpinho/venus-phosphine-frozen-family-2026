@@ -5,7 +5,7 @@ the spectra are processed? We fixed a family of 648-1296 processing choices befo
 calibrated every choice on line-free windows and injected lines, and report the significance distribution.
 
 **Result.** No robust detection in either dataset. ALMA (archive product cubes after the Nov 2020
-recalibration): median significance 0.64 sigma, 1.2% of 411 passing configurations reach 3 sigma, and lines at
+recalibration): median significance 0.67 sigma, 1.2% of 409 passing configurations reach 3 sigma, and lines at
 the published depths would have been seen. JCMT (raw 2017 data): median -0.59 sigma, none of 826 reach 3 sigma,
 but the calibrated noise (2.9e-4 of the continuum) is about the size of the published depth, so these data
 cannot test it. Details, caveats and the comparison with an independent analysis: [REPORT.md](REPORT.md).

@@ -34,6 +34,10 @@ wide29/wide31 controls re-run. Permanent test added.
 Bug: in ALMA-wide31 (W_max 23.9 km/s by the frozen 5%-of-segment guard) the W = 8.4 km/s windows lie
 entirely inside the |v| < 10 km/s mask of the ripple period search, which crashed. Fix: with fewer
 than 10 unmasked channels the ripple term is omitted, which is what the frozen rule already did for
-windows shorter than the 20 km/s minimum period. No completed run had such a window (JCMT and
-ALMA-narrow minimum W 19.8 and 11.7 km/s keep unmasked channels), so their results are unchanged.
-Regression test test_ripple_narrow_window.
+windows shorter than the 20 km/s minimum period. Regression test test_ripple_narrow_window.
+Correction (2026-12-14, found by the fresh-clone rerun): the statement first written here, that no
+completed run was affected, was wrong. ALMA-narrow W = 11.7 km/s leaves fewer than 10 channels outside
+|v| < 10, so its 72 ripple-on configurations changed (before A5 they fitted a ripple period from ~6
+channels). The rerun with the final code gives the same verdict (median z 0.67, 1.2% >= 3, max 3.54,
+409 passing configurations). All four datasets were then regenerated with the final code; the released
+numbers come from that run.

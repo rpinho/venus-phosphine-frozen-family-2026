@@ -1,0 +1,17 @@
+{
+ "tag": "jcmt",
+ "ref": "jcmt_image_9_3_7",
+ "n_configs": 398,
+ "median_ref_depth": -2.2383650446328613e-05,
+ "median_ph3_depth_so2off": 0.00012532542843225012,
+ "ref_depth_z_median": 0.0932175880614469,
+ "ratio_T200": 0.05549156435975992,
+ "pred_blend_depth_T200": -1.2421037793488132e-06,
+ "pred_frac_of_ph3_T200": -0.0099110275934168,
+ "ratio_T250": 0.09736674919890297,
+ "pred_blend_depth_T250": -2.1794232791635905e-06,
+ "pred_frac_of_ph3_T250": -0.01739011233735194,
+ "ratio_T300": 0.1416445927238513,
+ "pred_blend_depth_T300": -3.1705230511432687e-06,
+ "pred_frac_of_ph3_T300": -0.025298322062846382
+}

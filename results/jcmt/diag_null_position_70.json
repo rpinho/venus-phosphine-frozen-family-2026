@@ -1,0 +1,10 @@
+{
+ "tag": "jcmt",
+ "cut": 70.0,
+ "n": 826,
+ "median_ratio_in_over_all": 0.9162474230033082,
+ "median_ratio_in_over_out": 0.8866793751224648,
+ "median_z_inner": -0.6266405624559473,
+ "frac_z_inner_ge3": 0.0012106537530266344,
+ "max_z_inner": 3.2471122621077098
+}

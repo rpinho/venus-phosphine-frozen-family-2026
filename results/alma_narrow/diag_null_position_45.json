@@ -1,0 +1,10 @@
+{
+ "tag": "alma_narrow",
+ "cut": 45.0,
+ "n": 411,
+ "median_ratio_in_over_all": 0.7983649589908485,
+ "median_ratio_in_over_out": 0.7216292198463052,
+ "median_z_inner": 0.8257543244515747,
+ "frac_z_inner_ge3": 0.07542579075425791,
+ "max_z_inner": 12.251640399998362
+}

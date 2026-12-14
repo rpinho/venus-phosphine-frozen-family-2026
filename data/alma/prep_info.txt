@@ -1,0 +1,3 @@
+DATE-OBS 2019-03-05T13:00:49.440001 Venus diameter 15.154 arcsec = 94.7 px; disk px 7033 cont50 px 7059
+disk: continuum 2695.932 Jy (product image, all baselines)
+cont50: continuum 2701.498 Jy (product image, all baselines)

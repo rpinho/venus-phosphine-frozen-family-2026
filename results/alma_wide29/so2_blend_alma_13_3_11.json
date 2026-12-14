@@ -1,0 +1,17 @@
+{
+ "tag": "alma_wide29",
+ "ref": "alma_13_3_11",
+ "n_configs": 160,
+ "median_ref_depth": -7.010867602581783e-05,
+ "median_ph3_depth_so2off": -2.7091042770158467e-05,
+ "ref_depth_z_median": 2.63017928520313,
+ "ratio_T200": 0.043414085652110086,
+ "pred_blend_depth_T200": -3.0437040659408922e-06,
+ "pred_frac_of_ph3_T200": 0.11235093797473224,
+ "ratio_T250": 0.07303184499604763,
+ "pred_blend_depth_T250": -5.120165960395649e-06,
+ "pred_frac_of_ph3_T250": 0.18899848203833827,
+ "ratio_T300": 0.10329992352432303,
+ "pred_blend_depth_T300": -7.242220871858521e-06,
+ "pred_frac_of_ph3_T300": 0.26732898151251777
+}
